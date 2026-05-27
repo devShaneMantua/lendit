@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { SquareCheck, X } from 'lucide-react'
-import { createRequest, listEquipment } from '../../fake-backend/api.js'
+import { createRequest, listEquipment, sendOtp, verifyOtp } from '../../fake-backend/api.js'
 import { equipmentTypeLabel, formatDateShort } from '../utils/requestUtils.js'
 
 const courses = [
@@ -23,9 +24,12 @@ export default function MakeRequest() {
   const [quantities, setQuantities] = useState({})
   const [showOtp, setShowOtp] = useState(false)
   const [otp, setOtp] = useState('')
+  const [sendingOtp, setSendingOtp] = useState(false)
+  const [demoCode, setDemoCode] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
+  const [showClearConfirm, setShowClearConfirm] = useState(false)
 
   useEffect(() => {
     listEquipment().then(setEquipment)
@@ -73,7 +77,7 @@ export default function MakeRequest() {
     return errs
   }
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const errs = validate()
     if (Object.keys(errs).length > 0) {
       setErrors(errs)
@@ -81,13 +85,24 @@ export default function MakeRequest() {
     }
     setErrors({})
     setSubmitError('')
-    setShowOtp(true)
+    setSendingOtp(true)
+    try {
+      const resp = await sendOtp(form.email)
+      setDemoCode(resp?.code || '')
+      setShowOtp(true)
+    } catch (err) {
+      setSubmitError(err.message || 'Unable to send verification code.')
+    } finally {
+      setSendingOtp(false)
+    }
   }
 
   const handleVerify = async () => {
     if (otp.length !== 6) return
 
     try {
+      await verifyOtp(form.email, otp)
+
       await createRequest({
         applicantName: form.name,
         applicantEmail: form.email,
@@ -114,6 +129,11 @@ export default function MakeRequest() {
     setSelected(new Set())
     setErrors({})
     setSubmitError('')
+    setShowClearConfirm(false)
+  }
+
+  const confirmClear = () => {
+    handleClear()
   }
 
   if (submitted) {
@@ -141,7 +161,7 @@ export default function MakeRequest() {
           <h1>Equipment Borrow Request</h1>
           <p>Please fill out the request form below.</p>
         </div>
-        <div className="public-logo">LendIT</div>
+        <Link to="/" className="public-logo">LendIT</Link>
       </div>
 
       {/* Selected items will appear at top of the form column */}
@@ -206,7 +226,7 @@ export default function MakeRequest() {
               <div className="selected-items-list">
                 {selectedItems.map(item => (
                   <span key={item.id} className="selected-item-chip">
-                    <span className="chip-label" onClick={() => toggleItem(item.id)} title="Click to remove">{item.name} x {quantities[item.id] || 1}</span>
+                    <span className="chip-label" onClick={() => toggleItem(item.id)} title={`${item.name} x ${quantities[item.id] || 1}`}>{item.name} x {quantities[item.id] || 1}</span>
                     <button className="chip-remove" onClick={(e) => { e.stopPropagation(); toggleItem(item.id) }} aria-label="Remove">×</button>
                   </span>
                 ))}
@@ -215,14 +235,16 @@ export default function MakeRequest() {
           )}
           <div className="surface-card request-form-card">
             <div className="form-group request-personnel-toggle" style={{ marginBottom: 18 }}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={form.requiresPersonnel}
-                  onChange={event => setForm({ ...form, requiresPersonnel: event.target.checked })}
-                />
-                <span className="request-personnel-copy">Need multimedia personnel to handle the equipment</span>
-              </label>
+              <div className="personnel-box">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={form.requiresPersonnel}
+                    onChange={event => setForm({ ...form, requiresPersonnel: event.target.checked })}
+                  />
+                  <span className="request-personnel-copy">Need multimedia personnel to handle the equipment</span>
+                </label>
+              </div>
             </div>
             <div className="form-grid-one">
               <div>
@@ -291,7 +313,7 @@ export default function MakeRequest() {
             <div className="request-actions-row">
               <div />
               <div className="action-buttons-right">
-                <button className="btn btn-outline" onClick={handleClear}>CLEAR</button>
+                <button className="btn btn-outline" onClick={() => setShowClearConfirm(true)}>CLEAR</button>
                 <button className="btn btn-primary" onClick={handleSubmit}>SUBMIT REQUEST</button>
               </div>
             </div>
@@ -333,6 +355,29 @@ export default function MakeRequest() {
               <button className="btn btn-primary otp-primary" onClick={handleVerify} disabled={otp.length !== 6}>
                 <SquareCheck /> Verify Code
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showClearConfirm && (
+        <div className="modal-overlay">
+          <div className="modal modal-small">
+            <div className="modal-header">
+              <div className="modal-header-left">Clear Form</div>
+              <button className="icon-btn" onClick={() => setShowClearConfirm(false)} aria-label="Close clear confirmation">
+                <X />
+              </button>
+            </div>
+            <div className="modal-body">
+              <p style={{ margin: 0, color: 'var(--text-gray)' }}>This will remove all selected equipment and reset the form. Continue?</p>
+            </div>
+            <div className="modal-footer">
+              <div />
+              <div className="modal-footer-right">
+                <button className="btn btn-outline" onClick={() => setShowClearConfirm(false)}>Cancel</button>
+                <button className="btn btn-danger" onClick={confirmClear}>Clear</button>
+              </div>
             </div>
           </div>
         </div>

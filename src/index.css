@@ -712,22 +712,22 @@ tbody tr:hover {
 }
 
 .form-group {
-  margin-bottom: 16px;
+  margin-bottom: 24px;
 }
 
 .form-group label {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--text-dark);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .form-control {
   width: 100%;
   border-radius: 8px;
-  padding: 8px 10px;
-  font-size: 14px;
+  padding: 12px 12px;
+  font-size: 15px;
   font-family: var(--font);
   color: var(--text-dark);
   outline: none;
@@ -768,11 +768,11 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 
 .login-card {
   border-radius: 10px;
-  padding: 28px;
-  width: min(100%, 360px);
-  border: 1px solid #e5e7eb;
+  padding: 36px 40px;
+  width: min(100%, 420px);
+  border: 1px solid #eef0f1;
   background: #fff;
-  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.08);
+  box-shadow: 0 10px 20px rgba(17, 24, 39, 0.06);
 }
 
 .login-brand {
@@ -798,6 +798,89 @@ textarea.form-control { resize: vertical; min-height: 80px; }
   background: rgba(128, 0, 0, 0.18);
 }
 
+.public-logo {
+  cursor: pointer;
+  text-decoration: none;
+  color: var(--primary);
+}
+.public-logo:hover { opacity: 0.9 }
+
+/* Scoped landing styles (light, matches app theme) */
+.landing-surface { width: 100%; }
+.landing-hero { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start }
+.hero-left .hero-title { font-size: 28px; margin: 6px 0 8px; color: var(--text-dark); }
+.hero-left .hero-sub { color: var(--text-gray); margin-bottom: 8px }
+.hero-steps { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap }
+.hero-steps .step { background: #fff; padding:6px 10px; border-radius:8px; border:1px solid var(--border); color:var(--text-dark); font-weight:600; font-size:13px }
+.available-card { padding: 12px; border-radius: 8px }
+.available-title { font-weight:800; margin-bottom:8px }
+.available-list { margin:0; padding-left:18px }
+.landing-features { display:flex; gap:12px }
+.feature-card { padding:12px; border-radius:8px; flex:1 }
+.feature-sub { margin-top:6px; color:var(--text-gray); font-size:13px }
+
+@media (max-width: 860px) {
+  .landing-hero { grid-template-columns: 1fr; }
+  .hero-right { order: 2 }
+  .hero-left { order: 1 }
+  .landing-features { flex-direction: column }
+}
+
+/* Hero visual (compact, uses app theme) */
+.landing-hero-visual { display:flex; gap:20px; align-items: center }
+.hero-copy { flex:1 }
+.hero-title { font-size:36px; margin:0 0 6px; color:var(--text-dark); font-weight:800 }
+.hero-sub { color:var(--text-gray); margin:0 }
+.hero-visual { display: none }
+
+@media (max-width: 700px) {
+  .landing-hero-visual { flex-direction: column; align-items: stretch }
+  .hero-visual { width:100%; justify-content:flex-start }
+  .hero-title { font-size:24px }
+}
+
+/* hero card surrounding the SVG */
+.hero-card { display: none }
+
+/* Centered landing hero */
+.landing-center { background: linear-gradient(180deg, rgba(166,124,82,0.02), transparent); }
+.landing-hero-center { text-align: center; display:flex; flex-direction:column; align-items:center; gap:10px }
+.landing-hero-center .hero-title { color: var(--primary); font-weight:800 }
+.landing-hero-center .hero-sub { color: var(--text-gray); max-width: 640px }
+
+/* Landing container and hero */
+.landing-container { margin: 36px auto; padding: 0 18px }
+.hero { display: grid; grid-template-columns: 1fr 300px; gap: 24px; align-items: center }
+.hero-heading { font-size: 32px; margin: 0; color: var(--text-dark); font-weight: 800 }
+.accent-underline { width: 64px; height: 6px; background: var(--primary); border-radius: 6px; margin: 10px 0 }
+.hero-sub { color: var(--text-gray); margin: 0; max-width: 560px }
+.hero-right { display:flex; justify-content:flex-end }
+
+/* How it works steps */
+.how-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px }
+.step-card { padding: 14px; text-align: center; border-radius: 8px }
+.step-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  margin: 6px auto;
+  border: 2px solid var(--primary);
+}
+.step-title { font-weight:800; margin-top:8px }
+.step-desc { color: var(--text-gray); margin-top:6px; font-size: 13px }
+
+@media (max-width: 880px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-right { justify-content: flex-start }
+  .how-steps { grid-template-columns: 1fr; }
+}
+
 .login-heading {
   margin: 0;
   font-size: 1.35rem;
@@ -806,15 +889,14 @@ textarea.form-control { resize: vertical; min-height: 80px; }
   line-height: 1.25;
 }
 
-.login-subtitle {
-  color: #6b7280;
-  font-size: 0.9rem;
-  margin: 6px 0 0;
-  line-height: 1.4;
-}
-
-.login-form {
-  margin-top: 14px;
+.login-submit {
+  width: 100%;
+  justify-content: center;
+  padding: 12px 18px;
+  margin-top: 16px;
+  letter-spacing: 0;
+  font-size: 16px;
+  border-radius: 10px;
 }
 
 .login-form .form-group {
@@ -877,6 +959,10 @@ textarea.form-control { resize: vertical; min-height: 80px; }
   border-radius: 8px;
 }
 
+.forgot-panel .form-control { margin-bottom: 8px }
+.forgot-panel .surface-card { border: 1px solid var(--border); }
+.link-button { background: none; border: none; color: var(--text-gray); cursor: pointer; padding: 0; font-weight: 400 }
+
 .login-error {
   color: var(--danger);
   font-size: 13px;
@@ -892,6 +978,8 @@ textarea.form-control { resize: vertical; min-height: 80px; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px;
   padding: 18px 36px;
   background: rgba(255,255,255,0.94);
   border-bottom: 1px solid var(--border);
@@ -952,25 +1040,26 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 
 .request-layout {
   display: grid;
-  grid-template-columns: 50% 1fr;
-  gap: 0;
+  /* make equipment list slightly narrower so the form has more room */
+  grid-template-columns: 45% 55%;
+  gap: 28px;
   min-height: calc(100vh - 65px);
 }
 
 .request-form-section {
-  padding: 36px 42px;
+  padding: 28px 64px 28px 32px; /* top right bottom left - increased right padding */
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
 }
 
 .request-form-card {
-  padding: 28px 32px;
-  margin: 18px auto 24px auto;
-  border-radius: 14px;
-  max-width: 720px;
+  padding: 28px 48px;
+  margin: 20px auto 24px auto;
+  border-radius: 12px;
+  max-width: 760px;
   width: 100%;
-  box-shadow: 0 6px 18px rgba(30,20,16,0.06);
+  box-shadow: 0 6px 18px rgba(30,20,16,0.04);
 }
 
 .form-grid-two {
@@ -982,7 +1071,7 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 .form-grid-one {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px 0;
+  gap: 20px 0;
 }
 
 .request-actions-row {
@@ -996,29 +1085,34 @@ textarea.form-control { resize: vertical; min-height: 80px; }
   font-size: 14px;
 }
 
-.request-personnel-toggle {
+.request-personnel-toggle { display: block }
+.request-personnel-toggle .personnel-box {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.02);
 }
-
 .request-personnel-toggle label {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 0;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
   color: var(--text-dark);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
 }
-
 .request-personnel-toggle input {
-  margin-top: 2px;
-  width: 16px;
-  height: 16px;
+  margin: 0;
+  width: 20px;
+  height: 20px;
   accent-color: var(--primary);
 }
+.request-personnel-copy { color: var(--primary); font-weight:700 }
 
 .request-personnel-copy,
 .muted-chip,
@@ -1138,21 +1232,23 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 
 .request-equipment-panel {
   border-left: 1px solid var(--border);
-  padding: 12px 16px;
+  padding: 28px 24px;
 }
 
 .equipment-scroll {
   overflow-y: auto;
-  max-height: calc(100vh - 105px);
+  /* increase available height for the equipment list so items don't feel cramped */
+  max-height: calc(100vh - 140px);
+  padding-right: 6px;
 }
 
 .equipment-panel-header,
 .equipment-panel-item {
   display: grid;
-  grid-template-columns: 64px 80px 1fr 64px 84px;
-  gap: 12px;
+  grid-template-columns: 72px 90px 1fr 72px 96px;
+  gap: 14px;
   align-items: center;
-  padding: 10px 16px;
+  padding: 14px 18px;
 }
 
 .equipment-panel-header span:nth-child(4),
@@ -1170,11 +1266,37 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 
 /* Bigger LendIT logo */
 .public-logo {
-  font-size: 1.5rem;
-  font-weight: 400;
+  font-size: 1.25rem;
+  font-weight: 700;
   color: var(--primary);
   letter-spacing: -0.6px;
   line-height: 1;
+}
+
+.public-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.public-header .public-logo {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 860px) {
+  .public-header {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px 18px;
+  }
+
+  .public-logo {
+    font-size: 1.05rem;
+  }
+
+  .public-title-block h1 { font-size: 18px }
 }
 
 .equipment-panel-header {
@@ -1525,6 +1647,31 @@ img {
   .public-header {
     padding: 14px 18px;
   }
+}
+
+/* Ensure equipment tag styles apply globally (desktop + mobile) */
+.selected-items-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.item-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--primary);
+  background: rgba(128,0,0,0.03);
+  font-size: 13px;
+  color: var(--primary);
+  box-shadow: 0 4px 10px rgba(128,0,0,0.04);
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (max-width: 768px) {

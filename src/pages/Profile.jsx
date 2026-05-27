@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import Sidebar from '../components/Sidebar.jsx'
 import { getCurrentUser, updateProfile } from '../../fake-backend/api.js'
+import { roleRoutes } from '../../fake-backend/mockData.js'
 
 export default function Profile() {
   const navigate = useNavigate()
@@ -17,6 +18,12 @@ export default function Profile() {
     password: '',
   })
   const [user, setUser] = useState(null)
+  const location = useLocation()
+  const [forceResetModal, setForceResetModal] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmNewPassword, setConfirmNewPassword] = useState('')
+  const [forceError, setForceError] = useState('')
+  const [forceSaving, setForceSaving] = useState(false)
 
   useEffect(() => {
     let mounted = true
@@ -36,6 +43,10 @@ export default function Profile() {
         email: currentUser.email || '',
         password: '',
       })
+      // If user must change password (either from login redirect or flag), show forced modal
+      if (location?.state?.requirePasswordReset || currentUser?.requiresPasswordReset) {
+        setForceResetModal(true)
+      }
       setLoading(false)
     })
 
@@ -75,6 +86,25 @@ export default function Profile() {
     }
   }
 
+  const handleForceChange = async () => {
+    setForceError('')
+    if (!newPassword.trim()) return setForceError('Password is required.')
+    if (newPassword !== confirmNewPassword) return setForceError('Passwords do not match.')
+
+    try {
+      setForceSaving(true)
+      const updated = await updateProfile({ ...form, password: newPassword })
+      setUser(updated)
+      setForceResetModal(false)
+      // redirect to role home
+      window.location.href = roleRoutes[updated.roleKey] || '/profile'
+    } catch (err) {
+      setForceError(err.message || 'Unable to change password.')
+    } finally {
+      setForceSaving(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="app-layout">
@@ -98,6 +128,7 @@ export default function Profile() {
           <aside className="profile-card">
             <div className="profile-name">{form.fullName || user?.fullName}</div>
             <div className="profile-role">{user?.roleLabel}</div>
+            <div className="profile-username">@{user?.username}</div>
           </aside>
 
           <form className="profile-form card-surface" onSubmit={handleSave}>
@@ -105,10 +136,6 @@ export default function Profile() {
               <div className="form-group">
                 <label>Full Name</label>
                 <input className="form-control" value={form.fullName} onChange={event => setForm(prev => ({ ...prev, fullName: event.target.value }))} />
-              </div>
-              <div className="form-group">
-                <label>Username</label>
-                <input className="form-control" value={form.username} onChange={event => setForm(prev => ({ ...prev, username: event.target.value }))} />
               </div>
               <div className="form-group">
                 <label>Email</label>
@@ -168,6 +195,30 @@ export default function Profile() {
                 <button type="button" className="btn btn-primary" onClick={handleConfirmSave} disabled={saving}>
                   {saving ? 'Updating...' : 'Confirm Update'}
                 </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {forceResetModal && (
+          <div className="modal-overlay">
+            <div className="modal modal-medium">
+              <div className="modal-header">
+                <div className="modal-header-left">Change Password</div>
+              </div>
+              <div className="modal-body">
+                <p>You must change your temporary password before continuing.</p>
+                <div className="form-group">
+                  <label>New Password</label>
+                  <input className="form-control" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} />
+                </div>
+                <div className="form-group">
+                  <label>Confirm New Password</label>
+                  <input className="form-control" type="password" value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} />
+                </div>
+                {forceError && <div className="inline-error">{forceError}</div>}
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn btn-primary" onClick={handleForceChange} disabled={forceSaving}>{forceSaving ? 'Saving...' : 'Change Password'}</button>
               </div>
             </div>
           </div>

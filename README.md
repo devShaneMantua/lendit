@@ -26,9 +26,9 @@ npm run build
 
 The test accounts are defined in `fake-backend/mockData.js` and can be used to sign in locally:
 
- - System Admin — username: `systemadmin` / password: `admin123`
- - Multimedia Admin — username: `bertulfo` / password: `admin123`
- - Equipment Admin — username: `member` / password: `admin123`
+ - System Admin — Main Admin — username: `systemadmin` / password: `123`
+ - Multimedia Admin — John Doe — username: `head` / password: `123`
+ - Equipment Admin — Jane Smith — username: `member` / password: `123`
 
 
 ## Current repository layout

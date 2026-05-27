@@ -366,13 +366,13 @@ export default function RequestBoard({
 
                   <div className="detail-field detail-block">
                     <label>Items Borrowed</label>
-                    <ul className="stack-list">
+                    <div className="selected-items-list">
                       {selected.equipmentSummary.map(item => (
-                        <li key={`${item.equipmentId}-${item.quantity}`}>
+                        <span key={`${item.equipmentId}-${item.quantity}`} className="item-tag" title={`${item.name} x ${item.quantity}`}>
                           {item.name} x {item.quantity}
-                        </li>
+                        </span>
                       ))}
-                    </ul>
+                    </div>
                   </div>
 
                   <hr className="detail-divider" />
@@ -391,7 +391,7 @@ export default function RequestBoard({
                     <div className="detail-field"><label>Course & Section</label><p>{selected.applicantCourseSection}</p></div>
                     <div className="detail-field"><label>Submitted At</label><p>{formatDateLong(selected.createdAt)}</p></div>
                     <div className="detail-field"><label>EVSU Email</label><p>{selected.applicantEmail}</p></div>
-                    <div className="detail-field"><label>Personnel Required</label><p>{selected.requiresPersonnel ? 'Yes' : 'No'}</p></div>
+                    <div className="detail-field"><label>Assigned Personnel</label><p>{selected.assignedPersonnel && String(selected.assignedPersonnel).trim() ? selected.assignedPersonnel : '—'}</p></div>
                     <div className="detail-field detail-block"><label>Reason</label><p className="italic">{selected.reason}</p></div>
                   </div>
 
@@ -399,13 +399,13 @@ export default function RequestBoard({
 
                   <div className="detail-field detail-block">
                     <label>Equipment Borrowed</label>
-                    <ul className="stack-list">
+                    <div className="selected-items-list">
                       {selected.equipmentSummary.map(item => (
-                        <li key={`${item.equipmentId}-${item.quantity}`}>
+                        <span key={`${item.equipmentId}-${item.quantity}`} className="item-tag">
                           {item.name} x {item.quantity}
-                        </li>
+                        </span>
                       ))}
-                    </ul>
+                    </div>
                   </div>
 
                   {selected.status === 'completed' && selected.completionRemarks && (

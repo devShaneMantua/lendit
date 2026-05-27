@@ -67,7 +67,6 @@ export async function updateProfile(payload) {
 
       return {
         ...admin,
-        username: payload.username?.trim() || admin.username,
         fullName: payload.fullName?.trim() || admin.fullName,
         email: payload.email?.trim() || admin.email,
         password: payload.password ? payload.password : admin.password,
@@ -102,7 +101,6 @@ export async function saveAdmin(payload) {
       bio: payload.bio ?? existing?.bio ?? '',
       avatar: payload.avatar?.trim() || existing?.avatar || 'AA',
       requiresPasswordReset: payload.id ? existing?.requiresPasswordReset || false : true,
-      recoveryCode: existing?.recoveryCode || `TMP-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
       isDeleted: existing?.isDeleted || false,
       createdAt: existing?.createdAt || new Date().toISOString(),
     }
@@ -144,6 +142,40 @@ export async function listEquipment() {
     ...item,
     availableQuantity: computeAvailability(db, item.id),
   })))
+}
+
+export async function sendOtp(email) {
+  if (!email || !String(email).trim()) throw new Error('Email is required for OTP.')
+  const code = String(Math.floor(100000 + Math.random() * 900000))
+  const expiresAt = Date.now() + 5 * 60 * 1000 // 5 minutes
+
+  const updated = updateDb(db => {
+    db.otps = db.otps || []
+    db.otps = [...db.otps, { email: String(email).trim().toLowerCase(), code, createdAt: new Date().toISOString(), expiresAt }]
+    return db
+  })
+
+  // Simulate sending by returning the code in the response in this fake backend environment.
+  return delay({ email: String(email).trim().toLowerCase(), code })
+}
+
+export async function verifyOtp(email, code) {
+  if (!email || !code) throw new Error('Email and code are required.')
+  const db = readDb()
+  db.otps = db.otps || []
+  const now = Date.now()
+  const idx = db.otps.findIndex(o => String(o.email).toLowerCase() === String(email).trim().toLowerCase() && String(o.code) === String(code))
+  if (idx === -1) throw new Error('Invalid or expired code.')
+  const entry = db.otps[idx]
+  if (entry.expiresAt && Number(entry.expiresAt) < now) {
+    // remove expired
+    updateDb(d => { d.otps = (d.otps || []).filter((_, i) => i !== idx); return d })
+    throw new Error('Invalid or expired code.')
+  }
+
+  // remove used code
+  updateDb(d => { d.otps = (d.otps || []).filter((_, i) => i !== idx); return d })
+  return delay(true)
 }
 
 export async function saveEquipment(payload) {

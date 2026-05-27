@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 
 // Public pages
 import MakeRequest from './pages/MakeRequest.jsx'
+import Landing from './pages/Landing.jsx'
 import Profile from './pages/Profile.jsx'
 
 // Auth
@@ -27,7 +28,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         {/* Public */}
-        <Route path="/" element={<MakeRequest />} />
+        <Route path="/" element={<Landing />} />
         <Route path="/request" element={<MakeRequest />} />
 
         {/* Auth */}
