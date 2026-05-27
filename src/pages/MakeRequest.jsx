@@ -10,12 +10,16 @@ const courses = [
   'BSEd-1A', 'BSEd-2A', 'Faculty', 'Other',
 ]
 
+const idNumberPattern = /^\d{4}-\d{5}$/
+
+const createInitialForm = () => ({
+  name: '', email: '', idNumber: '', course: '', instructor: '', reason: '', date: '', startTime: '', endTime: '', requiresPersonnel: false,
+})
+
 export default function MakeRequest() {
   const [equipment, setEquipment] = useState([])
   const [selected, setSelected] = useState(new Set())
-  const [form, setForm] = useState({
-    name: '', email: '', idNumber: '', course: '', instructor: '', reason: '', date: '', startTime: '', endTime: '',
-  })
+  const [form, setForm] = useState(createInitialForm)
   const [quantities, setQuantities] = useState({})
   const [showOtp, setShowOtp] = useState(false)
   const [otp, setOtp] = useState('')
@@ -58,11 +62,13 @@ export default function MakeRequest() {
     if (!form.email.trim()) errs.email = 'Required'
     else if (!form.email.endsWith('@evsu.edu.ph')) errs.email = 'Must be an EVSU email'
     if (!form.idNumber.trim()) errs.idNumber = 'Required'
+    else if (!idNumberPattern.test(form.idNumber.trim())) errs.idNumber = 'Use the YYYY-XXXXX format'
     if (!form.course) errs.course = 'Required'
     if (!form.reason.trim()) errs.reason = 'Required'
     if (!form.date) errs.date = 'Required'
-    if (!form.startTime) errs.startTime = 'Required'
-    if (!form.endTime) errs.endTime = 'Required'
+    if (!form.startTime) errs.startTime = 'Start time is required'
+    if (!form.endTime) errs.endTime = 'End time is required'
+    else if (form.startTime && form.endTime && form.endTime <= form.startTime) errs.endTime = 'End time must be after start time'
     if (selected.size === 0) errs.equipment = 'Select at least one item'
     return errs
   }
@@ -88,6 +94,7 @@ export default function MakeRequest() {
         applicantIdNumber: form.idNumber,
         applicantCourseSection: form.course,
         applicantInstructorName: form.instructor,
+        requiresPersonnel: form.requiresPersonnel,
         reason: form.reason,
         startAt: `${form.date}T${form.startTime}:00.000Z`,
         endAt: `${form.date}T${form.endTime}:00.000Z`,
@@ -103,7 +110,7 @@ export default function MakeRequest() {
   }
 
   const handleClear = () => {
-    setForm({ name: '', email: '', idNumber: '', course: '', instructor: '', reason: '', date: '', startTime: '', endTime: '' })
+    setForm(createInitialForm())
     setSelected(new Set())
     setErrors({})
     setSubmitError('')
@@ -119,8 +126,8 @@ export default function MakeRequest() {
           <div className="success-card">
             <div className="success-icon">✓</div>
             <h2>Request Submitted!</h2>
-            <p>Your equipment borrow request has been submitted successfully. You will be notified once it has been reviewed.</p>
-            <button className="btn btn-primary" onClick={() => { setSubmitted(false); handleClear() }}>Submit Another Request</button>
+            <p>Your equipment borrow request has been submitted successfully.</p>
+            <button className="btn btn-primary" onClick={() => { setSubmitted(false); handleClear() }}>Okay</button>
           </div>
         </div>
       </div>
@@ -207,6 +214,16 @@ export default function MakeRequest() {
             </div>
           )}
           <div className="surface-card request-form-card">
+            <div className="form-group request-personnel-toggle" style={{ marginBottom: 18 }}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={form.requiresPersonnel}
+                  onChange={event => setForm({ ...form, requiresPersonnel: event.target.checked })}
+                />
+                <span className="request-personnel-copy">Need multimedia personnel to handle the equipment</span>
+              </label>
+            </div>
             <div className="form-grid-one">
               <div>
                 <div className="form-group">
@@ -247,11 +264,21 @@ export default function MakeRequest() {
                 <div className="form-group">
                   <label>Schedule:</label>
                   <div className="time-row">
-                    <input type="time" value={form.startTime} onChange={event => setForm({ ...form, startTime: event.target.value })} />
-                    <span>to</span>
-                    <input type="time" value={form.endTime} onChange={event => setForm({ ...form, endTime: event.target.value })} />
+                    <div className="time-field">
+                      <span className="time-field-label">Borrow time</span>
+                      <input className="time-input" type="time" value={form.startTime} onChange={event => setForm({ ...form, startTime: event.target.value })} />
+                      {errors.startTime && <span className="field-error">{errors.startTime}</span>}
+                    </div>
+                    <div className="time-divider">
+                      <span>to</span>
+                    </div>
+                    <div className="time-field">
+                      <span className="time-field-label">Return time</span>
+                      <input className="time-input" type="time" value={form.endTime} onChange={event => setForm({ ...form, endTime: event.target.value })} />
+                      {errors.endTime && <span className="field-error">{errors.endTime}</span>}
+                    </div>
                   </div>
-                  {(errors.startTime || errors.endTime) && <span className="field-error">Required</span>}
+                  <div className="schedule-hint"></div>
                 </div>
                 <div className="form-group">
                   <label>Reason:</label>

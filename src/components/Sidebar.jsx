@@ -1,6 +1,6 @@
 import React from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { Box, ClipboardList, Clock3, LogOut, RotateCcw, Users } from 'lucide-react'
+import { Box, ClipboardList, Clock3, LogOut, RotateCcw, Users, X } from 'lucide-react'
 import { getCurrentUser, logout } from '../../fake-backend/api.js'
 
 const navConfigs = {
@@ -15,6 +15,7 @@ const navConfigs = {
     { label: 'Requests', icon: ClipboardList, path: '/equipment-admin/requests' },
     { label: 'Return Equipment', icon: RotateCcw, path: '/equipment-admin/return' },
     { label: 'Equipment', icon: Box, path: '/equipment-admin/equipment' },
+    { label: 'History', icon: Clock3, path: '/equipment-admin/history' },
   ],
 }
 
@@ -23,6 +24,7 @@ export default function Sidebar({ role }) {
   const location = useLocation()
   const navItems = navConfigs[role] || []
   const [user, setUser] = React.useState({ fullName: 'Admin', roleLabel: 'Admin', avatar: 'AA' })
+  const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false)
 
   React.useEffect(() => {
     let mounted = true
@@ -36,7 +38,11 @@ export default function Sidebar({ role }) {
     }
   }, [])
 
-  const handleLogout = async () => {
+  const handleLogoutClick = () => {
+    setShowLogoutConfirm(true)
+  }
+
+  const confirmLogout = async () => {
     await logout()
     navigate('/login')
   }
@@ -61,7 +67,7 @@ export default function Sidebar({ role }) {
         })}
         <button
           className="nav-item"
-          onClick={handleLogout}
+          onClick={handleLogoutClick}
         >
           <LogOut />
           Log Out
@@ -79,6 +85,24 @@ export default function Sidebar({ role }) {
           </div>
         </button>
       </div>
+
+      {showLogoutConfirm && (
+        <div className="modal-overlay">
+          <div className="modal modal-small">
+            <div className="modal-header">
+              <div className="modal-header-left danger-text">Log Out</div>
+              <button className="icon-btn" onClick={() => setShowLogoutConfirm(false)}><X /></button>
+            </div>
+            <div className="modal-body">
+              <p>Are you sure you want to log out?</p>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-outline" onClick={() => setShowLogoutConfirm(false)}>Cancel</button>
+              <button className="btn btn-danger" onClick={confirmLogout}>Log Out</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

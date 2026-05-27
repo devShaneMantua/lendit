@@ -16,7 +16,9 @@ import PendingRequests from './pages/multimedia-admin/PendingRequests.jsx'
 import MultimediaRequests from './pages/multimedia-admin/MultimediaRequests.jsx'
 
 // Equipment Admin pages
+import EquipmentPendingRequests from './pages/equipment-admin/PendingRequests.jsx'
 import EquipmentAdminRequests from './pages/equipment-admin/EquipmentAdminRequests.jsx'
+import EquipmentAdminHistory from './pages/equipment-admin/EquipmentAdminHistory.jsx'
 import ReturnEquipment from './pages/equipment-admin/ReturnEquipment.jsx'
 import Equipment from './pages/equipment-admin/Equipment.jsx'
 
@@ -40,7 +42,9 @@ export default function App() {
         <Route path="/multimedia-admin/requests" element={<MultimediaRequests />} />
 
         {/* Equipment Admin */}
+        <Route path="/equipment-admin/pending" element={<EquipmentPendingRequests />} />
         <Route path="/equipment-admin/requests" element={<EquipmentAdminRequests />} />
+        <Route path="/equipment-admin/history" element={<EquipmentAdminHistory />} />
         <Route path="/equipment-admin/return" element={<ReturnEquipment />} />
         <Route path="/equipment-admin/equipment" element={<Equipment />} />
 

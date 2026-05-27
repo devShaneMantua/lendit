@@ -15,12 +15,13 @@ const equipmentTypes = [
 export default function Equipment() {
   const [equipment, setEquipment] = useState([])
   const [search, setSearch] = useState('')
+  const [typeFilter, setTypeFilter] = useState('all')
   const [showModal, setShowModal] = useState(false)
   const [editItem, setEditItem] = useState(null)
   const [viewItem, setViewItem] = useState(null)
   const [deleteItem, setDeleteItem] = useState(null)
   const [form, setForm] = useState({ name: '', type: 'photo_video_equipment', totalQuantity: 1, imageUrl: '' })
-  const [error, setError] = useState('')
+  const [toast, setToast] = useState({ message: '', type: 'success' })
 
   const loadEquipment = async () => {
     setEquipment(await listEquipment())
@@ -28,23 +29,33 @@ export default function Equipment() {
 
   useEffect(() => { loadEquipment() }, [])
 
+  useEffect(() => {
+    if (!toast.message) return undefined
+
+    const timer = setTimeout(() => setToast({ message: '', type: 'success' }), 3000)
+    return () => clearTimeout(timer)
+  }, [toast.message])
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type })
+  }
+
   const filtered = useMemo(() => equipment.filter(item => (
-    item.name.toLowerCase().includes(search.toLowerCase()) ||
-    item.itemId.toLowerCase().includes(search.toLowerCase()) ||
-    equipmentTypeLabel(item.type).toLowerCase().includes(search.toLowerCase())
-  )), [equipment, search])
+    (item.name.toLowerCase().includes(search.toLowerCase()) ||
+      item.itemId.toLowerCase().includes(search.toLowerCase()) ||
+      equipmentTypeLabel(item.type).toLowerCase().includes(search.toLowerCase())) &&
+    (typeFilter === 'all' || item.type === typeFilter)
+  )), [equipment, search, typeFilter])
 
   const openAdd = () => {
     setForm({ name: '', type: 'photo_video_equipment', totalQuantity: 1, imageUrl: '' })
     setEditItem(null)
-    setError('')
     setShowModal(true)
   }
 
   const openEdit = item => {
     setForm({ name: item.name, type: item.type, totalQuantity: item.totalQuantity, imageUrl: item.imageUrl || '' })
     setEditItem(item)
-    setError('')
     setShowModal(true)
   }
 
@@ -53,23 +64,27 @@ export default function Equipment() {
     if (!file) return
 
     if (!file.type.startsWith('image/')) {
-      setError('Please choose a valid image file.')
+      showToast('Please choose a valid image file.', 'error')
       return
     }
 
     const reader = new FileReader()
     reader.onload = () => {
       setForm(prev => ({ ...prev, imageUrl: String(reader.result || '') }))
-      setError('')
+      showToast('Image loaded successfully.')
     }
     reader.readAsDataURL(file)
   }
 
   const handleSave = async () => {
-    if (!form.name.trim()) { setError('Equipment name is required.'); return }
-    await saveEquipment({ ...form, id: editItem?.id })
-    await loadEquipment()
-    setShowModal(false)
+    try {
+      await saveEquipment({ ...form, id: editItem?.id })
+      await loadEquipment()
+      setShowModal(false)
+      showToast(editItem ? 'Equipment updated successfully.' : 'Equipment added successfully.')
+    } catch (err) {
+      showToast(err.message || 'Unable to save equipment.', 'error')
+    }
   }
 
   const handleDelete = async () => {
@@ -77,11 +92,15 @@ export default function Equipment() {
       await deleteEquipment(deleteItem.id)
       await loadEquipment()
       setDeleteItem(null)
+      showToast('Equipment deleted successfully.')
     } catch (err) {
-      setError(err.message || 'Unable to delete equipment.')
+      showToast(err.message || 'Unable to delete equipment.', 'error')
       setDeleteItem(null)
     }
   }
+
+  const getAvailableQuantity = item => Number(item.availableQuantity || 0)
+  const getTotalQuantity = item => Number(item.totalQuantity || 0)
 
   return (
     <div className="app-layout">
@@ -91,12 +110,16 @@ export default function Equipment() {
           <div>
             <h1 className="page-title">Equipment Management</h1>
           </div>
-          <div className="toolbar">
-            <div className="search-input">
+          <div className="toolbar equipment-toolbar single-line-toolbar">
+            <div className="search-input equipment-search-input">
               <Search />
               <input placeholder="Search..." value={search} onChange={event => setSearch(event.target.value)} />
             </div>
-            <button className="btn btn-primary" onClick={openAdd}><Plus /> New Equipment</button>
+            <select className="form-control equipment-filter" value={typeFilter} onChange={event => setTypeFilter(event.target.value)}>
+              <option value="all">All Types</option>
+              {equipmentTypes.map(type => <option key={type} value={type}>{equipmentTypeLabel(type)}</option>)}
+            </select>
+            <button className="btn btn-primary equipment-new-button" onClick={openAdd}><Plus /> New Equipment</button>
           </div>
         </div>
 
@@ -108,6 +131,7 @@ export default function Equipment() {
                 <th>ItemID</th>
                 <th>Name</th>
                 <th>Type</th>
+                <th>Total</th>
                 <th>Available</th>
                 <th>Actions</th>
               </tr>
@@ -121,7 +145,12 @@ export default function Equipment() {
                   <td>{item.itemId}</td>
                   <td style={{ maxWidth: 420 }}>{item.name}</td>
                   <td>{equipmentTypeLabel(item.type)}</td>
-                  <td><span className="equipment-availability">{item.availableQuantity} / {item.totalQuantity}</span></td>
+                  <td>{getTotalQuantity(item)}</td>
+                  <td>
+                    <span className={`equipment-availability ${getAvailableQuantity(item) > 0 ? 'status-approved' : 'status-rejected'}`}>
+                      {getAvailableQuantity(item)}
+                    </span>
+                  </td>
                   <td>
                     <div className="actions-cell">
                       <button className="icon-btn" onClick={() => setViewItem(item)} title="View"><Eye /></button>
@@ -135,8 +164,14 @@ export default function Equipment() {
           </table>
         </div>
 
-        {error && <div className="inline-error">{error}</div>}
       </main>
+
+      {toast.message && (
+        <div className={`toast ${toast.type === 'error' ? 'toast-error' : 'toast-success'}`} role={toast.type === 'error' ? 'alert' : 'status'} aria-live={toast.type === 'error' ? 'assertive' : 'polite'}>
+          <span className="toast-dot" />
+          <span>{toast.message}</span>
+        </div>
+      )}
 
       {showModal && (
         <div className="modal-overlay">
@@ -184,11 +219,12 @@ export default function Equipment() {
               <button className="icon-btn" onClick={() => setViewItem(null)}><X /></button>
             </div>
             <div className="modal-body">
+              {viewItem.imageUrl ? <img src={viewItem.imageUrl} alt={viewItem.name} style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 8, marginBottom: 16 }} /> : <div style={{ width: '100%', height: 180, background: '#fbf5f5', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16, fontSize: 48 }}>📷</div>}
               <div className="detail-grid">
                 <div className="detail-field"><label>Item ID</label><p>{viewItem.itemId}</p></div>
                 <div className="detail-field"><label>Type</label><p>{equipmentTypeLabel(viewItem.type)}</p></div>
                 <div className="detail-field"><label>Total Quantity</label><p>{viewItem.totalQuantity}</p></div>
-                <div className="detail-field"><label>Available</label><p>{viewItem.availableQuantity}</p></div>
+                <div className="detail-field"><label>Available Left</label><p>{viewItem.availableQuantity}</p></div>
               </div>
             </div>
             <div className="modal-footer">
@@ -207,7 +243,7 @@ export default function Equipment() {
               <button className="icon-btn" onClick={() => setDeleteItem(null)}><X /></button>
             </div>
             <div className="modal-body">
-              <p>Are you sure you want to delete <strong>{deleteItem.name}</strong>? This uses soft delete and preserves historical requests.</p>
+              <p>Are you sure you want to delete <strong>{deleteItem.name}</strong>?</p>
             </div>
             <div className="modal-footer">
               <button className="btn btn-outline" onClick={() => setDeleteItem(null)}>Cancel</button>

@@ -76,3 +76,32 @@ export function computeAvailability(db, equipmentId) {
 
   return Math.max(0, Number(equipment.totalQuantity || 0) - reserved)
 }
+
+function parseDateTime(value) {
+  const timestamp = Date.parse(value)
+  return Number.isFinite(timestamp) ? timestamp : null
+}
+
+function requestsOverlap(existingStart, existingEnd, requestedStart, requestedEnd) {
+  const startA = parseDateTime(existingStart)
+  const endA = parseDateTime(existingEnd)
+  const startB = parseDateTime(requestedStart)
+  const endB = parseDateTime(requestedEnd)
+
+  if (startA === null || endA === null || startB === null || endB === null) return false
+  return startA < endB && endA > startB
+}
+
+export function computeAvailabilityForSchedule(db, equipmentId, startAt, endAt) {
+  const equipment = db.equipment.find(item => item.id === equipmentId && !item.isDeleted)
+  if (!equipment) return 0
+
+  const reservedStatuses = new Set(['pending', 'approved'])
+  const reserved = db.requests
+    .filter(request => reservedStatuses.has(request.status) && requestsOverlap(request.startAt, request.endAt, startAt, endAt))
+    .flatMap(request => request.equipmentItems || [])
+    .filter(item => item.equipmentId === equipmentId)
+    .reduce((sum, item) => sum + Number(item.quantity || 0), 0)
+
+  return Math.max(0, Number(equipment.totalQuantity || 0) - reserved)
+}

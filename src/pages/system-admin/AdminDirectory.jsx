@@ -238,7 +238,7 @@ export default function AdminDirectory() {
         <div className="modal-overlay">
           <div className="modal modal-small">
             <div className="modal-header"><div className="modal-header-left danger-text">Delete Admin</div><button className="icon-btn" onClick={() => setDeleteAdminRecord(null)}><X /></button></div>
-            <div className="modal-body"><p>Are you sure you want to remove <strong>{deleteAdminRecord.username}</strong>? This uses soft delete and preserves existing requests.</p></div>
+            <div className="modal-body"><p>Are you sure you want to remove <strong>{deleteAdminRecord.username}</strong>?</p></div>
             <div className="modal-footer"><button className="btn btn-outline" onClick={() => setDeleteAdminRecord(null)}>Cancel</button><button className="btn btn-danger" onClick={handleDelete}>Delete</button></div>
           </div>
         </div>

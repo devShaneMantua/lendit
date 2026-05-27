@@ -39,8 +39,12 @@ export default function RequestBoard({
   mode = 'history',
   scope = 'all',
   sidebarRole = null,
+  hideSortToggle = false,
+  fixedSort = null,
+  enablePagination = false,
 }) {
-  const sortOptions = mode === 'pending' ? pendingSortOptions : defaultSortOptions
+  const pageSize = 20
+  const sortOptions = fixedSort ? [fixedSort] : (mode === 'pending' ? pendingSortOptions : defaultSortOptions)
   const [requests, setRequests] = useState([])
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
@@ -55,10 +59,17 @@ export default function RequestBoard({
   const [userRole, setUserRole] = useState(sidebarRole)
   const [currentUser, setCurrentUser] = useState(null)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [confirmAction, setConfirmAction] = useState(null)
+  const [confirmComplete, setConfirmComplete] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
 
   useEffect(() => {
     setSortIndex(0)
-  }, [mode, scope])
+  }, [mode, scope, fixedSort])
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [enablePagination, mode, scope, search, dateRange.start, dateRange.end, sortIndex, fixedSort])
 
   useEffect(() => {
     let mounted = true
@@ -102,6 +113,10 @@ export default function RequestBoard({
       return sortRequests(filtered, pendingKey, pendingDir)
     }
 
+    if (fixedSort) {
+      return sortRequests(filtered, fixedSort.key, fixedSort.direction || 'asc')
+    }
+
     if (sortOptions[sortIndex].key === 'status') {
       const statusOrder = { pending: 0, approved: 1, rejected: 2, completed: 3 }
       return [...filtered].sort((left, right) => {
@@ -119,6 +134,18 @@ export default function RequestBoard({
     return sortRequests(filtered, 'createdAt', 'desc')
   }, [currentUser?.id, dateRange, mode, requests, scope, search, sidebarRole, sortIndex, sortOptions])
 
+  const totalPages = enablePagination ? Math.max(1, Math.ceil(visibleRequests.length / pageSize)) : 1
+  const safeCurrentPage = Math.min(currentPage, totalPages)
+  const startIndex = (safeCurrentPage - 1) * pageSize
+  const pagedRequests = enablePagination ? visibleRequests.slice(startIndex, startIndex + pageSize) : visibleRequests
+
+  useEffect(() => {
+    if (!enablePagination) return
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages)
+    }
+  }, [currentPage, enablePagination, totalPages])
+
   const refresh = async (keepSelection = true) => {
     const data = await listRequests()
     setRequests(data)
@@ -133,8 +160,13 @@ export default function RequestBoard({
     setPersonnel(request.assignedPersonnel || '')
     setRemarks(nextMode === 'return' ? request.completionRemarks || '' : '')
     setConfirmReset(false)
+    setConfirmAction(null)
+    setConfirmComplete(false)
     setError('')
   }
+
+  const personnelError = error === 'Assigned personnel is required for this request.' ? error : ''
+  const pageError = error && !personnelError ? error : ''
 
   const handleAction = async (action) => {
     if (!selected) return
@@ -171,6 +203,7 @@ export default function RequestBoard({
   }
 
   const toggleSort = () => {
+    if (fixedSort) return
     setSortIndex(index => (index + 1) % sortOptions.length)
   }
 
@@ -180,7 +213,7 @@ export default function RequestBoard({
   const columns = mode === 'pending'
     ? ['Applicant', 'Date Needed', 'Submitted', 'Review']
     : mode === 'return'
-      ? ['Applicant', 'Date Needed', 'Approved', 'No. Items', 'Borrowed', 'Return']
+      ? ['Applicant', 'Date Needed', 'Approved', 'No. Items', 'Details', 'Return']
       : ['Applicant', 'Date Needed', 'Submitted', 'No. Items', 'Status', 'Items']
 
   const emptyMessage = mode === 'pending'
@@ -211,10 +244,12 @@ export default function RequestBoard({
                 <ChevronDown />
               </button>
 
-              <button className="filter-btn" onClick={toggleSort}>
-                <ArrowUpDown />
-                {sortLabel}
-              </button>
+              {!hideSortToggle && (
+                <button className="filter-btn" onClick={toggleSort}>
+                  <ArrowUpDown />
+                  {sortLabel}
+                </button>
+              )}
 
               {showDateFilter && (
                 <div className="filter-popover">
@@ -244,13 +279,13 @@ export default function RequestBoard({
               </tr>
             </thead>
             <tbody>
-              {visibleRequests.length === 0 ? (
+              {pagedRequests.length === 0 ? (
                 <tr>
                   <td colSpan={columns.length} style={{ textAlign: 'center', color: '#9a8979', padding: 32 }}>
                     {emptyMessage}
                   </td>
                 </tr>
-              ) : visibleRequests.map(request => (
+              ) : pagedRequests.map(request => (
                 <tr key={request.id}>
                   <td>{request.applicantName}</td>
                   <td>{formatDateLong(request.startAt)}</td>
@@ -276,7 +311,34 @@ export default function RequestBoard({
           </table>
         </div>
 
-        {error && <div className="inline-error">{error}</div>}
+        {enablePagination && visibleRequests.length > 0 && (
+          <div className="pagination-bar">
+            <div className="pagination-info">
+              Showing {startIndex + 1}-{Math.min(startIndex + pageSize, visibleRequests.length)} of {visibleRequests.length}
+            </div>
+            <div className="pagination-controls">
+              <button
+                className="btn btn-outline btn-sm"
+                onClick={() => setCurrentPage(page => Math.max(1, page - 1))}
+                disabled={safeCurrentPage === 1}
+              >
+                Previous
+              </button>
+              <span className="pagination-page">
+                Page {safeCurrentPage} of {totalPages}
+              </span>
+              <button
+                className="btn btn-outline btn-sm"
+                onClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))}
+                disabled={safeCurrentPage === totalPages}
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
+
+        {pageError && <div className="inline-error">{pageError}</div>}
       </main>
 
       {selected && (
@@ -329,7 +391,8 @@ export default function RequestBoard({
                     <div className="detail-field"><label>Course & Section</label><p>{selected.applicantCourseSection}</p></div>
                     <div className="detail-field"><label>Submitted At</label><p>{formatDateLong(selected.createdAt)}</p></div>
                     <div className="detail-field"><label>EVSU Email</label><p>{selected.applicantEmail}</p></div>
-                    <div className="detail-field"><label>Reason</label><p className="italic">{selected.reason}</p></div>
+                    <div className="detail-field"><label>Personnel Required</label><p>{selected.requiresPersonnel ? 'Yes' : 'No'}</p></div>
+                    <div className="detail-field detail-block"><label>Reason</label><p className="italic">{selected.reason}</p></div>
                   </div>
 
                   <hr className="detail-divider" />
@@ -359,10 +422,18 @@ export default function RequestBoard({
                     <>
                       <hr className="detail-divider" />
                       <div className="detail-field">
-                        <label>Personnel Name/s</label>
+                        <label>Personnel Name/s {selected.requiresPersonnel ? '(required)' : '(optional)'}</label>
                         <div className="personnel-input-wrapper">
-                          <input placeholder="Enter personnel names" value={personnel} onChange={event => setPersonnel(event.target.value)} />
+                          <input
+                            placeholder="Enter personnel names"
+                            value={personnel}
+                            onChange={event => {
+                              setPersonnel(event.target.value)
+                              if (personnelError) setError('')
+                            }}
+                          />
                         </div>
+                        {personnelError && <div className="field-error" style={{ marginTop: 6 }}>{personnelError}</div>}
                       </div>
                     </>
                   )}
@@ -397,23 +468,65 @@ export default function RequestBoard({
               <div className="modal-footer-right">
                 {mode === 'pending' && (
                   <>
-                    <button className="btn btn-danger" onClick={() => handleAction('reject')} disabled={busy}>
-                      <CircleX /> Reject
-                    </button>
-                    <button className="btn btn-success" onClick={() => handleAction('approve')} disabled={busy}>
-                      <CircleCheck /> Approve
-                    </button>
+                    {!confirmAction && (
+                      <>
+                        <button className="btn btn-danger" onClick={() => setConfirmAction('reject')} disabled={busy}>
+                          <CircleX /> Reject
+                        </button>
+                        <button
+                          className="btn btn-success"
+                          onClick={() => {
+                            // If personnel required, ensure admin entered personnel
+                            if (selected?.requiresPersonnel && !(personnel && personnel.trim())) {
+                              setError('Assigned personnel is required for this request.')
+                              return
+                            }
+                            setConfirmAction('approve')
+                          }}
+                          disabled={busy}
+                        >
+                          <CircleCheck /> Approve
+                        </button>
+                      </>
+                    )}
+
+                    {confirmAction === 'approve' && (
+                      <>
+                        <button className="btn btn-outline" onClick={() => setConfirmAction(null)} disabled={busy}>Cancel</button>
+                        <button className="btn btn-success" onClick={async () => { await handleAction('approve'); setConfirmAction(null) }} disabled={busy}><CircleCheck /> Confirm Approve</button>
+                      </>
+                    )}
+
+                    {confirmAction === 'reject' && (
+                      <>
+                        <button className="btn btn-outline" onClick={() => setConfirmAction(null)} disabled={busy}>Cancel</button>
+                        <button className="btn btn-danger" onClick={async () => { await handleAction('reject'); setConfirmAction(null) }} disabled={busy}><CircleX /> Confirm Reject</button>
+                      </>
+                    )}
                   </>
                 )}
 
                 {mode === 'return' && modalMode === 'return' && (
                   <>
-                    <button className="btn btn-outline" onClick={() => setSelected(null)}>
-                      Close
-                    </button>
-                    <button className="btn btn-success" onClick={() => handleAction('complete')} disabled={busy}>
-                      Mark Returned
-                    </button>
+                    {!confirmComplete ? (
+                      <>
+                        <button className="btn btn-outline" onClick={() => setSelected(null)}>
+                          Close
+                        </button>
+                        <button className="btn btn-success" onClick={() => setConfirmComplete(true)} disabled={busy}>
+                          Mark Returned
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button className="btn btn-outline" onClick={() => setConfirmComplete(false)} disabled={busy}>
+                          Cancel
+                        </button>
+                        <button className="btn btn-success" onClick={async () => { await handleAction('complete'); setConfirmComplete(false) }} disabled={busy}>
+                          Confirm Return
+                        </button>
+                      </>
+                    )}
                   </>
                 )}
 
