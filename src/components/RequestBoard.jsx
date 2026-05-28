@@ -138,6 +138,7 @@ export default function RequestBoard({
   const safeCurrentPage = Math.min(currentPage, totalPages)
   const startIndex = (safeCurrentPage - 1) * pageSize
   const pagedRequests = enablePagination ? visibleRequests.slice(startIndex, startIndex + pageSize) : visibleRequests
+  const hideApplicantId = sidebarRole === 'equipment-admin'
 
   useEffect(() => {
     if (!enablePagination) return
@@ -384,7 +385,7 @@ export default function RequestBoard({
               ) : (
                 <>
                   <div className="detail-grid">
-                    <div className="detail-field"><label>Applicant ID</label><p>{selected.applicantIdNumber}</p></div>
+                    {!hideApplicantId && <div className="detail-field"><label>Applicant ID</label><p>{selected.applicantIdNumber}</p></div>}
                     <div className="detail-field"><label>Date Needed</label><p>{formatDateLong(selected.startAt)}</p></div>
                     <div className="detail-field"><label>Applicant Name</label><p>{selected.applicantName}</p></div>
                     <div className="detail-field"><label>Return Date</label><p>{formatDateLong(selected.endAt)}</p></div>

@@ -140,7 +140,7 @@ export default function MakeRequest() {
     return (
       <div className="public-layout">
         <div className="public-header">
-          <div className="public-logo">LendIT</div>
+          <div className="public-logo"><img src="/images/lendit_logo.png" alt="LendIT" /></div>
         </div>
         <div className="center-page">
           <div className="success-card">
@@ -161,7 +161,7 @@ export default function MakeRequest() {
           <h1>Equipment Borrow Request</h1>
           <p>Please fill out the request form below.</p>
         </div>
-        <Link to="/" className="public-logo">LendIT</Link>
+        <Link to="/" className="public-logo"><img src="/images/lendit_logo.png" alt="LendIT" /></Link>
       </div>
 
       {/* Selected items will appear at top of the form column */}

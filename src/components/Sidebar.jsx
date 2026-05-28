@@ -1,6 +1,6 @@
 import React from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { Box, ClipboardList, Clock3, LogOut, RotateCcw, Users, X } from 'lucide-react'
+import { Box, ClipboardList, Clock3, LogOut, RotateCcw, Users, User, X } from 'lucide-react'
 import { getCurrentUser, logout } from '../../fake-backend/api.js'
 
 const navConfigs = {
@@ -76,8 +76,8 @@ export default function Sidebar({ role }) {
 
       <div className="sidebar-footer">
         <button className="sidebar-profile-button" onClick={() => navigate('/profile')}>
-          <div className="sidebar-user-avatar">
-            {user.avatar}
+          <div className="sidebar-user-avatar" aria-hidden="true">
+            <User />
           </div>
           <div className="sidebar-user-meta">
             <div className="sidebar-user-name">{user.fullName}</div>

@@ -358,43 +358,6 @@ export async function approveRequest(requestId, payload) {
     // Approve the target
     db.requests = db.requests.map(request => (request.id === requestId ? { ...request, status: 'approved', assignedPersonnel: payload.assignedPersonnel || '', processedByAdminId: session?.userId || request.processedByAdminId, processedAt: new Date().toISOString() } : request))
 
-    // After approving, auto-reject other pending requests that now cannot be satisfied
-    const now = new Date().toISOString()
-    db.requests = db.requests.map(request => {
-      if (request.id === requestId) return request
-      if (request.status !== 'pending') return request
-
-      // check if this pending request can still be fulfilled
-      let canFulfill = true
-      for (const item of request.equipmentItems || []) {
-        const equipment = db.equipment.find(e => e.id === item.equipmentId && !e.isDeleted)
-        if (!equipment) { canFulfill = false; break }
-
-        const reservedStatuses = new Set(['pending', 'approved'])
-        const reserved = db.requests
-          .filter(r => reservedStatuses.has(r.status))
-          .filter(r => {
-            const a = Date.parse(r.startAt)
-            const b = Date.parse(r.endAt)
-            const x = Date.parse(request.startAt)
-            const y = Date.parse(request.endAt)
-            return Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(x) && Number.isFinite(y) && a < y && b > x
-          })
-          .flatMap(r => r.equipmentItems || [])
-          .filter(i => i.equipmentId === equipment.id)
-          .reduce((s, i) => s + Number(i.quantity || 0), 0)
-
-        const available = Math.max(0, Number(equipment.totalQuantity || 0) - reserved)
-        if (Number(item.quantity || 0) > available) { canFulfill = false; break }
-      }
-
-      if (!canFulfill) {
-        return { ...request, status: 'rejected', processedByAdminId: session?.userId || request.processedByAdminId, processedAt: now }
-      }
-
-      return request
-    })
-
     return db
   })
 

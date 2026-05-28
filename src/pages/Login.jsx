@@ -45,7 +45,9 @@ export default function Login() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-brand">
-          <div className="login-logo-text">LendIT</div>
+          <div className="login-logo">
+            <img src="/images/lendit_logo.png" alt="LendIT" />
+          </div>
         </div>
 
         <form onSubmit={handleLogin} className="login-form">
@@ -85,7 +87,7 @@ export default function Login() {
             <div className="login-error">{error}</div>
           )}
 
-          <div className="forgot-link" style={{ marginTop: 8 }}>
+          <div className="forgot-link">
             <button type="button" className="link-button" onClick={() => { setShowForgot(prev => !prev); setForgotStatus(''); setForgotInput('') }}>Forgot Password?</button>
           </div>
 

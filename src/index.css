@@ -132,17 +132,21 @@ body {
 }
 
 .sidebar-user-avatar {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   background: #f3f0ee;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-dark);
-  font-size: 12px;
-  font-weight: 700;
   flex-shrink: 0;
+}
+.sidebar-user-avatar svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+  color: var(--primary);
 }
 
 .sidebar-user-meta {
@@ -171,6 +175,85 @@ body {
 
 .main-content-wide {
   padding-right: 36px;
+}
+
+/* Landing page hero layout and image styles */
+.landing-container {
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.hero {
+  display: flex;
+  gap: 8px; /* tighter gap */
+  align-items: stretch;
+  padding: 16px 12px; /* smaller padding to give more room */
+  border-radius: 8px;
+  overflow: hidden;
+  flex-wrap: nowrap;
+  min-height: 220px;
+}
+
+/* Force an even 50/50 split between text and image */
+.hero-left {
+  flex: 0 0 50%;
+  width: 50%;
+  padding-right: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.hero-right {
+  flex: 0 0 50%;
+  width: 50%;
+  position: relative;
+  display: block;
+  padding-left: 0;
+  box-sizing: border-box;
+}
+
+.hero-heading {
+  font-size: 32px;
+  line-height: 1.05;
+  margin-bottom: 12px;
+}
+
+.hero-image {
+  max-width: 100%;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  border: none;
+}
+
+.how-steps {
+  margin-top: 20px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+@media (max-width: 880px) {
+  .hero {
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  .hero-left,
+  .hero-right {
+    flex: 1 1 100%;
+    width: 100%;
+    padding: 0;
+  }
+
+  .hero-right {
+    margin-top: 16px;
+  }
 }
 
 .page-topbar {
@@ -715,6 +798,10 @@ tbody tr:hover {
   margin-bottom: 24px;
 }
 
+.forgot-link {
+  padding-top: 12px;
+}
+
 .form-group label {
   display: block;
   font-size: 14px;
@@ -790,6 +877,13 @@ textarea.form-control { resize: vertical; min-height: 80px; }
   line-height: 1;
 }
 
+.login-logo img {
+  height: 96px;
+  max-width: 100%;
+  display: inline-block;
+  object-fit: contain;
+}
+
 .login-brand-separator {
   width: 56px;
   height: 3px;
@@ -798,12 +892,70 @@ textarea.form-control { resize: vertical; min-height: 80px; }
   background: rgba(128, 0, 0, 0.18);
 }
 
+/* Landing page hero styles */
+.landing-container {
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.hero {
+  display: flex;
+  gap: 28px;
+  padding: 36px;
+  align-items: center;
+}
+
+.hero-left {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hero-heading {
+  font-size: 34px;
+  line-height: 1.05;
+  margin: 0;
+  color: var(--text-dark);
+}
+
+.accent-underline {
+  width: 56px;
+  height: 4px;
+  background: var(--primary);
+  border-radius: 4px;
+}
+
+.hero-sub {
+  color: var(--text-gray);
+  margin-top: 6px;
+}
+
+.hero-ctas {
+  margin-top: 12px;
+}
+
+.hero-cta {
+  padding: 12px 22px;
+  font-size: 16px;
+}
+
+/* hero-right and hero-image styling handled above for the landing hero */
+
 .public-logo {
   cursor: pointer;
   text-decoration: none;
   color: var(--primary);
 }
 .public-logo:hover { opacity: 0.9 }
+
+.public-logo img {
+  height: 40px;
+  max-width: 100%;
+  display: inline-block;
+  object-fit: contain;
+}
 
 /* Scoped landing styles (light, matches app theme) */
 .landing-surface { width: 100%; }
@@ -842,19 +994,27 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 /* hero card surrounding the SVG */
 .hero-card { display: none }
 
+@media (max-width: 480px) {
+  .login-logo img {
+    height: 72px;
+  }
+}
+
 /* Centered landing hero */
 .landing-center { background: linear-gradient(180deg, rgba(166,124,82,0.02), transparent); }
 .landing-hero-center { text-align: center; display:flex; flex-direction:column; align-items:center; gap:10px }
 .landing-hero-center .hero-title { color: var(--primary); font-weight:800 }
 .landing-hero-center .hero-sub { color: var(--text-gray); max-width: 640px }
 
-/* Landing container and hero */
-.landing-container { margin: 36px auto; padding: 0 18px }
-.hero { display: grid; grid-template-columns: 1fr 300px; gap: 24px; align-items: center }
-.hero-heading { font-size: 32px; margin: 0; color: var(--text-dark); font-weight: 800 }
+/* Landing container and hero (single authoritative block) */
+.landing-container { margin: 24px auto; padding: 0 18px; max-width: 1100px }
+.hero { display: flex; gap: 12px; align-items: stretch; padding: 12px; border-radius: 8px; min-height: 220px }
+.hero-left { flex: 0 0 50%; width: 50%; padding: 20px 24px; display:flex; flex-direction:column; justify-content:center; box-sizing: border-box }
+.hero-right { flex: 0 0 50%; width: 50%; position: relative; padding-left: 0 }
+.hero-heading { font-size: 34px; margin: 0; color: var(--text-dark); font-weight: 800 }
 .accent-underline { width: 64px; height: 6px; background: var(--primary); border-radius: 6px; margin: 10px 0 }
 .hero-sub { color: var(--text-gray); margin: 0; max-width: 560px }
-.hero-right { display:flex; justify-content:flex-end }
+.hero-image { position: absolute; right: 0; top: 0; bottom: 0; height: 100%; width: auto; object-fit: contain; display:block }
 
 /* How it works steps */
 .how-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px }
@@ -876,9 +1036,71 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 .step-desc { color: var(--text-gray); margin-top:6px; font-size: 13px }
 
 @media (max-width: 880px) {
-  .hero { grid-template-columns: 1fr; }
-  .hero-right { justify-content: flex-start }
-  .how-steps { grid-template-columns: 1fr; }
+  .landing-container {
+    margin: 16px auto;
+    padding: 0 12px;
+  }
+
+  .landing-container .hero {
+    flex-direction: column;
+    gap: 10px;
+    min-height: auto;
+    padding: 12px;
+  }
+
+  .landing-container .hero-left,
+  .landing-container .hero-right {
+    width: 100%;
+    flex: 0 0 auto;
+    padding: 10px;
+  }
+
+  .landing-container .hero-right {
+    min-height: 220px;
+  }
+
+  .landing-container .hero-image {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .landing-container .hero-heading {
+    font-size: 28px;
+  }
+
+  .landing-container .hero-sub {
+    max-width: none;
+  }
+
+  .how-steps {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .landing-container .hero {
+    padding: 10px;
+  }
+
+  .landing-container .hero-left,
+  .landing-container .hero-right {
+    padding: 8px;
+  }
+
+  .landing-container .hero-heading {
+    font-size: 24px;
+    line-height: 1.1;
+  }
+
+  .landing-container .hero-cta {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 .login-heading {
@@ -1490,14 +1712,12 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 }
 
 .toast-dot {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--success);
-  box-shadow: 0 0 0 6px rgba(45, 138, 87, 0.12);
   flex-shrink: 0;
 }
-
 .toast-error .toast-dot {
   background: var(--danger);
   box-shadow: 0 0 0 6px rgba(185, 75, 69, 0.12);
@@ -1889,5 +2109,129 @@ img {
 
   .time-row span {
     display: none;
+  }
+}
+
+/* Request page mobile-specific layout pass */
+@media (max-width: 768px) {
+  .request-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: auto;
+  }
+
+  .request-form-section {
+    order: 1;
+    padding: 12px;
+  }
+
+  .request-equipment-panel {
+    order: 2;
+    padding: 10px;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .request-form-card {
+    max-width: 100%;
+    margin: 0;
+    padding: 14px 12px;
+  }
+
+  .selected-box {
+    width: 100%;
+    margin-top: 0;
+  }
+
+  .equipment-scroll {
+    max-height: 46vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 0;
+  }
+
+  .equipment-panel-header {
+    display: none;
+  }
+
+  .equipment-panel-item {
+    min-width: 0;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'img name qty'
+      'img meta qty'
+      'img avail qty';
+    gap: 6px 10px;
+    padding: 10px;
+    align-items: center;
+  }
+
+  .equipment-panel-item > .equipment-img {
+    grid-area: img;
+    width: 56px;
+    height: 56px;
+  }
+
+  .equipment-panel-item > span:nth-child(2) {
+    grid-area: meta;
+    font-size: 11px;
+    color: var(--text-gray);
+  }
+
+  .equipment-panel-item > span:nth-child(3) {
+    grid-area: name;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .equipment-panel-item > span:nth-child(4) {
+    grid-area: avail;
+    text-align: left;
+    font-size: 12px;
+  }
+
+  .equipment-panel-item > div:last-child {
+    grid-area: qty;
+    justify-content: flex-end;
+    min-width: 84px;
+  }
+
+  .equipment-panel-item input.form-control {
+    width: 64px !important;
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+
+  .form-grid-one {
+    gap: 14px 0;
+  }
+
+  .time-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .time-divider {
+    display: none;
+  }
+
+  .request-actions-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .action-buttons-right {
+    width: 100%;
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .action-buttons-right .btn {
+    width: 100%;
+    justify-content: center;
   }
 }
