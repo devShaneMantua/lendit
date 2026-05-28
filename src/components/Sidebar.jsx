@@ -1,11 +1,12 @@
 import React from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { Box, ClipboardList, Clock3, LogOut, RotateCcw, Users, User, X } from 'lucide-react'
+import { Box, ClipboardList, Clock3, LogOut, RotateCcw, Users, User, X, BookOpen } from 'lucide-react'
 import { getCurrentUser, logout } from '../../fake-backend/api.js'
 
 const navConfigs = {
   'system-admin': [
     { label: 'Admin Directory', icon: Users, path: '/system-admin/directory' },
+    { label: 'Audit Logs', icon: ClipboardList, path: '/system-admin/audit-logs' },
   ],
   'multimedia-admin': [
     { label: 'Pending Requests', icon: Clock3, path: '/multimedia-admin/pending' },
@@ -23,7 +24,7 @@ export default function Sidebar({ role }) {
   const navigate = useNavigate()
   const location = useLocation()
   const navItems = navConfigs[role] || []
-  const [user, setUser] = React.useState({ fullName: 'Admin', roleLabel: 'Admin', avatar: 'AA' })
+  const [user, setUser] = React.useState({ username: 'admin', roleLabel: 'Admin', avatar: 'AA' })
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false)
 
   React.useEffect(() => {
@@ -65,6 +66,15 @@ export default function Sidebar({ role }) {
             </button>
           )
         })}
+        {role === 'system-admin' && (
+          <button
+            className="nav-item"
+            onClick={() => navigate('/system-admin/directory?openCourses=1')}
+          >
+            <BookOpen />
+            Course & Section
+          </button>
+        )}
         <button
           className="nav-item"
           onClick={handleLogoutClick}
@@ -80,7 +90,7 @@ export default function Sidebar({ role }) {
             <User />
           </div>
           <div className="sidebar-user-meta">
-            <div className="sidebar-user-name">{user.fullName}</div>
+            <div className="sidebar-user-name">{user.username}</div>
             <div className="sidebar-user-role">{user.roleLabel}</div>
           </div>
         </button>

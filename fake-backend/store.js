@@ -1,4 +1,6 @@
 import { mockAdmins, mockEquipment, mockRequests } from './mockData.js'
+import { mockCourses } from './mockData.js'
+import { mockAuditLogs } from './mockData.js'
 
 const DB_KEY = 'lendit.fake.backend.db.v1'
 const SESSION_KEY = 'lendit.fake.backend.session.v1'
@@ -12,6 +14,8 @@ function defaultDb() {
     admins: clone(mockAdmins),
     equipment: clone(mockEquipment),
     requests: clone(mockRequests),
+    courses: clone(mockCourses),
+    auditLogs: clone(mockAuditLogs),
   }
 }
 

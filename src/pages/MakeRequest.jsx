@@ -1,15 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SquareCheck, X } from 'lucide-react'
-import { createRequest, listEquipment, sendOtp, verifyOtp } from '../../fake-backend/api.js'
+import { createRequest, listEquipment, sendOtp, verifyOtp, listCourses } from '../../fake-backend/api.js'
 import { equipmentTypeLabel, formatDateShort } from '../utils/requestUtils.js'
-
-const courses = [
-  'BSIT-1A', 'BSIT-1B', 'BSIT-2A', 'BSIT-2B',
-  'BSIT-3A', 'BSIT-3B', 'BSIT-4A', 'BSIT-4B',
-  'BSCS-1A', 'BSCS-2A', 'BSCS-3A', 'BSCS-4A',
-  'BSEd-1A', 'BSEd-2A', 'Faculty', 'Other',
-]
 
 const idNumberPattern = /^\d{4}-\d{5}$/
 
@@ -20,6 +13,8 @@ const createInitialForm = () => ({
 export default function MakeRequest() {
   const [equipment, setEquipment] = useState([])
   const [selected, setSelected] = useState(new Set())
+  const [courses, setCourses] = useState([])
+  const [showCourseDropdown, setShowCourseDropdown] = useState(false)
   const [form, setForm] = useState(createInitialForm)
   const [quantities, setQuantities] = useState({})
   const [showOtp, setShowOtp] = useState(false)
@@ -33,6 +28,7 @@ export default function MakeRequest() {
 
   useEffect(() => {
     listEquipment().then(setEquipment)
+    listCourses().then(list => setCourses(Array.isArray(list) ? list : []))
   }, [])
 
   const selectedItems = useMemo(() => equipment.filter(item => selected.has(item.id)), [equipment, selected])
@@ -265,10 +261,41 @@ export default function MakeRequest() {
                 </div>
                 <div className="form-group">
                   <label>Course & Section:</label>
-                  <select className="input-underline" value={form.course} onChange={event => setForm({ ...form, course: event.target.value })}>
-                    <option value="">Select Course</option>
-                    {courses.map(course => <option key={course} value={course}>{course}</option>)}
-                  </select>
+                  <div className="course-select-wrapper">
+                    <input
+                      className="input-underline course-select-input"
+                      placeholder="e.g. BSIT-3A"
+                      value={form.courseQuery !== undefined ? form.courseQuery : form.course}
+                      onChange={e => {
+                        const q = e.target.value
+                        setForm(prev => ({ ...prev, courseQuery: q }))
+                        setShowCourseDropdown(true)
+                      }}
+                      onFocus={() => setShowCourseDropdown(true)}
+                      onBlur={() => setTimeout(() => setShowCourseDropdown(false), 150)}
+                    />
+
+                    {showCourseDropdown && (
+                      <div className="course-dropdown">
+                        {courses && courses.length > 0 ? (
+                          courses
+                            .filter(c => String(c).toLowerCase().includes(String(form.courseQuery || form.course || '').toLowerCase()))
+                            .slice(0, 300)
+                            .map(c => (
+                              <div
+                                key={c}
+                                className="course-item"
+                                onMouseDown={(ev) => { ev.preventDefault(); setForm(prev => ({ ...prev, course: c, courseQuery: c })); setShowCourseDropdown(false) }}
+                              >
+                                {c}
+                              </div>
+                            ))
+                        ) : (
+                          <div className="course-item">No courses</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                   {errors.course && <span className="field-error">{errors.course}</span>}
                 </div>
                 <div className="form-group">

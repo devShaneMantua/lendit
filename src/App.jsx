@@ -11,6 +11,7 @@ import Login from './pages/Login.jsx'
 
 // System Admin pages
 import AdminDirectory from './pages/system-admin/AdminDirectory.jsx'
+import AuditLogs from './pages/system-admin/AuditLogs.jsx'
 
 // Multimedia Admin pages
 import PendingRequests from './pages/multimedia-admin/PendingRequests.jsx'
@@ -37,6 +38,7 @@ export default function App() {
 
         {/* System Admin */}
         <Route path="/system-admin/directory" element={<AdminDirectory />} />
+        <Route path="/system-admin/audit-logs" element={<AuditLogs />} />
 
         {/* Multimedia Admin */}
         <Route path="/multimedia-admin/pending" element={<PendingRequests />} />

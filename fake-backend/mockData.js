@@ -92,3 +92,14 @@ export const mockRequests = [
 export const mockAppConfig = {
   tempPasswordNotice: 'The system admin can issue temporary passwords and force a password reset on next login.',
 }
+
+export const mockCourses = [
+  'BSIT-1A', 'BSIT-1B', 'BSIT-2A', 'BSIT-2B',
+  'BSIT-3A', 'BSIT-3B', 'BSIT-4A', 'BSIT-4B',
+  'BSCS-1A', 'BSCS-2A', 'BSCS-3A', 'BSCS-4A',
+  'BSEd-1A', 'BSEd-2A', 'Faculty', 'Other',
+]
+
+export const mockAuditLogs = [
+  { id: 1, timestamp: '2025-06-01T09:00:00.000Z', userId: 1, action: 'system.seed', details: 'Initial seed of mock data' },
+]

@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import Sidebar from '../../components/Sidebar.jsx'
+import ConfirmModal from '../../components/ConfirmModal.jsx'
 import { KeyRound, PencilLine, Plus, Search, Trash2, X, Eye, EyeOff, Copy } from 'lucide-react'
-import { deleteAdmin, listAdmins, resetAdminPassword, saveAdmin } from '../../../fake-backend/api.js'
+import { deleteAdmin, listAdmins, resetAdminPassword, saveAdmin, listCourses, saveCourse, deleteCourse } from '../../../fake-backend/api.js'
 
 function getBadgeClass(type) {
   if (type === 'system') return 'badge badge-system'
@@ -31,6 +33,12 @@ export default function AdminDirectory() {
   const [resetCompleted, setResetCompleted] = useState(false)
   // recovery-code flow removed - using temporary password reset only per SRS FR-14/FR-15
   const [toast, setToast] = useState({ message: '', type: 'success' })
+  const [confirmOptions, setConfirmOptions] = useState({ open: false })
+  const [coursesModalOpen, setCoursesModalOpen] = useState(false)
+  const [coursesList, setCoursesList] = useState([])
+  const [newCourseInput, setNewCourseInput] = useState('')
+  const location = useLocation()
+  const navigate = useNavigate()
 
   const passwordRowStyle = {
     display: 'flex',
@@ -53,9 +61,35 @@ export default function AdminDirectory() {
     setAdmins(await listAdmins())
   }
 
+  const loadCourses = async () => {
+    try {
+      const list = await listCourses()
+      setCoursesList(Array.isArray(list) ? list : [])
+    } catch {
+      setCoursesList([])
+    }
+  }
+
   useEffect(() => {
     loadAdmins()
+    loadCourses()
+    // Open courses modal when navigated from the sidebar trigger
+    if (location && (location.state?.openCourses || new URLSearchParams(location.search).get('openCourses') === '1')) {
+      setCoursesModalOpen(true)
+      // remove the query/state so the modal doesn't auto-open on subsequent navigations
+      try {
+        navigate(location.pathname, { replace: true, state: {} })
+      } catch {}
+    }
   }, [])
+
+  // Also respond to location changes (e.g., clicking the sidebar button while already on this page)
+  useEffect(() => {
+    if (location && (location.state?.openCourses || new URLSearchParams(location.search).get('openCourses') === '1')) {
+      setCoursesModalOpen(true)
+      try { navigate(location.pathname, { replace: true, state: {} }) } catch {}
+    }
+  }, [location])
 
   const filtered = admins.filter(admin => (
     admin.username.toLowerCase().includes(search.toLowerCase()) ||
@@ -113,20 +147,36 @@ export default function AdminDirectory() {
       generatedTemp = form.password && form.password.trim() ? form.password : generateTemporaryPassword()
     }
 
-    try {
-      await saveAdmin({ ...form, password: generatedTemp, id: editAdmin?.id })
-      await loadAdmins()
-      setShowAdd(false)
-      showToast(editAdmin ? 'Admin updated successfully.' : 'Admin added successfully.')
+    const proceedSave = async () => {
+      try {
+        await saveAdmin({ ...form, password: generatedTemp, id: editAdmin?.id })
+        await loadAdmins()
+        setShowAdd(false)
+        showToast(editAdmin ? 'Admin updated successfully.' : 'Admin added successfully.')
 
-      if (!editAdmin) {
-        setTempForDisplay(generatedTemp)
-        setTempDisplayAdmin({ username: form.username, fullName: form.fullName })
-        setShowTempModal(true)
+        if (!editAdmin) {
+          setTempForDisplay(generatedTemp)
+          setTempDisplayAdmin({ username: form.username, fullName: form.fullName })
+          setShowTempModal(true)
+        }
+      } catch (err) {
+        showToast(err.message || 'Unable to save admin.', 'error')
+      } finally {
+        setConfirmOptions({ open: false })
       }
-    } catch (err) {
-      showToast(err.message || 'Unable to save admin.', 'error')
     }
+
+    setConfirmOptions({
+      open: true,
+      title: editAdmin ? 'Confirm Update' : 'Confirm Create',
+      message: editAdmin
+        ? `Are you sure you want to update the admin account for "${form.username}"?`
+        : `Are you sure you want to create a new admin account for "${form.username}"? A temporary password will be shown after creation.`,
+      confirmLabel: editAdmin ? 'Update' : 'Create',
+      danger: false,
+      onConfirm: proceedSave,
+      onCancel: () => setConfirmOptions({ open: false }),
+    })
   }
 
   const handleDelete = async () => {
@@ -142,19 +192,33 @@ export default function AdminDirectory() {
   }
 
   const handleResetPassword = async () => {
-    try {
-      if (!resetAdmin) return
-      const generated = resetPassword || generateTemporaryPassword()
-      await resetAdminPassword(resetAdmin.id, generated)
-      await loadAdmins()
-      // show the generated password in the same Reset modal (no extra modal)
-      setResetPassword(generated)
-      setShowResetPasswordVisible(true)
-      setResetCompleted(true)
-      showToast('Password reset successfully. Copy the temporary password and provide it to the user.')
-    } catch (err) {
-      showToast(err.message || 'Unable to reset password.', 'error')
+    if (!resetAdmin) return
+
+    const doReset = async () => {
+      try {
+        const generated = resetPassword || generateTemporaryPassword()
+        await resetAdminPassword(resetAdmin.id, generated)
+        await loadAdmins()
+        setResetPassword(generated)
+        setShowResetPasswordVisible(true)
+        setResetCompleted(true)
+        showToast('Password reset successfully. Copy the temporary password and provide it to the user.')
+      } catch (err) {
+        showToast(err.message || 'Unable to reset password.', 'error')
+      } finally {
+        setConfirmOptions({ open: false })
+      }
     }
+
+    setConfirmOptions({
+      open: true,
+      title: 'Confirm Reset',
+      message: `Reset password for ${resetAdmin.username || resetAdmin.fullName || 'this admin'}? This will issue a temporary password.`,
+      confirmLabel: 'Reset',
+      danger: true,
+      onConfirm: doReset,
+      onCancel: () => setConfirmOptions({ open: false }),
+    })
   }
 
   // recovery-code generation removed; admins should use Reset Password to issue a temporary password
@@ -304,6 +368,60 @@ export default function AdminDirectory() {
         </div>
       )}
 
+      {coursesModalOpen && (
+        <div className="modal-overlay">
+          <div className="modal modal-medium">
+            <div className="modal-header">
+              <div className="modal-header-left">Manage Courses &amp; Sections</div>
+              <button className="icon-btn" onClick={() => setCoursesModalOpen(false)}><X /></button>
+            </div>
+            <div className="modal-body">
+              <div className="form-group">
+                <label>Add new course/section</label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input className="form-control" value={newCourseInput} onChange={e => setNewCourseInput(e.target.value)} placeholder="e.g. BSCS-4B" />
+                  <button className="btn btn-primary" onClick={async () => {
+                    if (!newCourseInput.trim()) return
+                    try {
+                      await saveCourse(newCourseInput.trim())
+                      setNewCourseInput('')
+                      await loadCourses()
+                      showToast('Course added.')
+                    } catch (err) {
+                      showToast(err.message || 'Unable to add course.', 'error')
+                    }
+                  }}>Add</button>
+                </div>
+              </div>
+              <div className="form-group">
+                <label>Existing courses</label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {coursesList.map(c => (
+                    <div key={c} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <div>{c}</div>
+                      <div>
+                        <button className="icon-btn danger-icon" onClick={async () => {
+                          try {
+                            await deleteCourse(c)
+                            await loadCourses()
+                            showToast('Course removed.')
+                          } catch (err) {
+                            showToast(err.message || 'Unable to remove course.', 'error')
+                          }
+                        }} title="Delete"><Trash2 /></button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-outline" onClick={() => setCoursesModalOpen(false)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {resetAdmin && (
         <div className="modal-overlay">
           <div className="modal modal-medium">
@@ -401,6 +519,16 @@ export default function AdminDirectory() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={confirmOptions.open}
+        title={confirmOptions.title}
+        message={confirmOptions.message}
+        confirmLabel={confirmOptions.confirmLabel}
+        cancelLabel={confirmOptions.cancelLabel}
+        danger={confirmOptions.danger}
+        onConfirm={confirmOptions.onConfirm}
+        onCancel={confirmOptions.onCancel}
+      />
     </div>
   )
 }

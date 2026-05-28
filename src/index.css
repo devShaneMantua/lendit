@@ -325,6 +325,24 @@ body {
   font-weight: 500;
 }
 
+/* Audit Logs pagination */
+.pagination { }
+.page-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: #fff;
+  cursor: pointer;
+  color: var(--text-dark);
+  font-weight: 600;
+}
+.page-btn:hover { background: #faf7f7; border-color: var(--border) }
+.page-btn:disabled { opacity: 0.45; cursor: default }
+.page-btn.active { background: var(--primary); color: #fff; border-color: rgba(0,0,0,0.04) }
+.page-btn.ellipsis { cursor: default; background: transparent; border: none; font-weight: 600; color: var(--text-gray) }
+
 .pagination-controls {
   display: flex;
   align-items: center;
@@ -634,7 +652,8 @@ tbody tr:hover {
   width: 100%;
   max-width: 640px;
   max-height: 90vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .otp-modal {
@@ -739,6 +758,8 @@ tbody tr:hover {
 
 .modal-body {
   padding: 20px;
+  overflow: auto;
+  max-height: calc(90vh - 160px);
 }
 
 .modal-footer {
@@ -809,6 +830,24 @@ tbody tr:hover {
   color: var(--text-dark);
   margin-bottom: 8px;
 }
+
+/* Searchable course select */
+.course-select-wrapper { position: relative; }
+.course-select-input { width: 100%; padding: 10px 12px; box-sizing: border-box; }
+.course-dropdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+  z-index: 30;
+}
+.course-item { padding: 8px 12px; cursor: pointer; font-size: 14px; color: var(--text-dark); }
+.course-item:hover { background: #f7f4f1; }
 
 .form-control {
   width: 100%;

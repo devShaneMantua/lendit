@@ -1,5 +1,38 @@
 import { computeAvailability, computeAvailabilityForSchedule, clearSession, readDb, readSession, updateDb, writeSession } from './store.js'
 
+// Audit helpers
+async function addAudit(action, details) {
+  const session = readSession()
+  const entry = {
+    id: Date.now(),
+    timestamp: new Date().toISOString(),
+    userId: session?.userId || null,
+    action: String(action || ''),
+    details: details ? String(details) : '',
+  }
+
+  updateDb(db => {
+    db.auditLogs = db.auditLogs || []
+    db.auditLogs = [entry, ...db.auditLogs]
+    return db
+  })
+
+  return delay(entry)
+}
+
+export async function listAuditLogs() {
+  const db = readDb()
+  return delay(Array.isArray(db.auditLogs) ? db.auditLogs.slice() : [])
+}
+
+export async function clearAuditLogs() {
+  const updated = updateDb(db => {
+    db.auditLogs = []
+    return db
+  })
+  return delay(updated.auditLogs || [])
+}
+
 function delay(value) {
   return Promise.resolve(structuredClone(value))
 }
@@ -44,6 +77,17 @@ export async function login(username, password) {
   }
 
   writeSession({ userId: account.id })
+  // If this is a system-admin logging in for the first time (requiresPasswordReset),
+  // generate and return a recovery code so it can be displayed to the admin.
+  if (account.roleKey === 'system-admin' && account.requiresPasswordReset) {
+    try {
+      const otp = await sendOtp(account.email)
+      return delay({ ...account, recoveryCode: otp?.code })
+    } catch (e) {
+      return delay({ ...account })
+    }
+  }
+
   return delay({ ...account })
 }
 
@@ -114,6 +158,9 @@ export async function saveAdmin(payload) {
     return db
   })
 
+  // Audit
+  try { await addAudit('admin.save', `username=${payload.username || ''} id=${payload.id || ''}`) } catch (e) { /* ignore */ }
+
   return delay(updated.admins.find(admin => admin.id === payload.id) || updated.admins[updated.admins.length - 1])
 }
 
@@ -123,6 +170,7 @@ export async function resetAdminPassword(adminId, password) {
     return db
   })
 
+  try { await addAudit('admin.resetPassword', `adminId=${adminId}`) } catch (e) {}
   return delay(updated.admins.find(admin => admin.id === adminId) || null)
 }
 
@@ -133,6 +181,7 @@ export async function deleteAdmin(adminId) {
     return db
   })
 
+  try { await addAudit('admin.delete', `adminId=${adminId}`) } catch (e) {}
   return delay(updated)
 }
 
@@ -144,8 +193,45 @@ export async function listEquipment() {
   })))
 }
 
+export async function listCourses() {
+  const db = readDb()
+  return delay(Array.isArray(db.courses) ? db.courses.slice() : [])
+}
+
+export async function saveCourse(value) {
+  if (!value || !String(value).trim()) throw new Error('Course name is required.')
+  const updated = updateDb(db => {
+    db.courses = db.courses || []
+    const val = String(value).trim()
+    if (db.courses.includes(val)) throw new Error('This course/section already exists.')
+    db.courses = [...db.courses, val]
+    return db
+  })
+
+  return delay(updated.courses)
+}
+
+export async function deleteCourse(value) {
+  const updated = updateDb(db => {
+    db.courses = db.courses || []
+    db.courses = db.courses.filter(c => c !== value)
+    return db
+  })
+
+  return delay(updated.courses)
+}
+
 export async function sendOtp(email) {
   if (!email || !String(email).trim()) throw new Error('Email is required for OTP.')
+  const db = readDb()
+  const now = Date.now()
+  db.otps = db.otps || []
+  // If an unused, unexpired code exists for this email, return it instead of creating a new one
+  const existing = db.otps.find(o => String(o.email).toLowerCase() === String(email).trim().toLowerCase() && (!o.expiresAt || Number(o.expiresAt) > now))
+  if (existing) {
+    return delay({ email: String(email).trim().toLowerCase(), code: existing.code })
+  }
+
   const code = String(Math.floor(100000 + Math.random() * 900000))
   const expiresAt = Date.now() + 5 * 60 * 1000 // 5 minutes
 
@@ -176,6 +262,40 @@ export async function verifyOtp(email, code) {
   // remove used code
   updateDb(d => { d.otps = (d.otps || []).filter((_, i) => i !== idx); return d })
   return delay(true)
+}
+
+export async function recoverAdminPassword({ username, email, code, newPassword }) {
+  if (!username && !email) throw new Error('Username or email is required.')
+  const db = readDb()
+  const norm = (s) => String(s || '').trim().toLowerCase()
+  const admin = db.admins.find(a => !a.isDeleted && (norm(a.username) === norm(username) || norm(a.email) === norm(email)))
+  if (!admin) throw new Error('Admin account not found.')
+
+  // Only system-admin may use recovery
+  if (admin.roleKey !== 'system-admin') {
+    throw new Error('Recovery is allowed only for System Admin accounts.')
+  }
+
+  // verify code (this will also remove the used OTP entry)
+  await verifyOtp(admin.email, code)
+
+  const updated = updateDb(d => {
+    d.admins = d.admins.map(a => a.id === admin.id ? { ...a, password: String(newPassword || ''), requiresPasswordReset: false } : a)
+    return d
+  })
+
+  // clear any active session so re-authentication is required
+  try { clearSession() } catch (e) {}
+
+  try { await addAudit('admin.recoverPassword', `adminId=${admin.id}`) } catch (e) {}
+
+  // After successful recovery, generate a new recovery code for the admin (verifyOtp removed the used code)
+  try {
+    const otp = await sendOtp(admin.email)
+    return delay({ success: true, newRecoveryCode: otp?.code })
+  } catch (e) {
+    return delay({ success: true })
+  }
 }
 
 export async function saveEquipment(payload) {
@@ -238,6 +358,7 @@ export async function saveEquipment(payload) {
     return db
   })
 
+  try { await addAudit('equipment.save', `name=${payload.name || ''} id=${payload.id || ''}`) } catch (e) {}
   return delay(updated.equipment.find(item => item.id === payload.id) || updated.equipment[updated.equipment.length - 1])
 }
 
@@ -253,6 +374,7 @@ export async function deleteEquipment(itemId) {
     return db
   })
 
+  try { await addAudit('equipment.delete', `id=${itemId}`) } catch (e) {}
   return delay(updated)
 }
 
@@ -315,6 +437,7 @@ export async function createRequest(payload) {
     return db
   })
 
+  try { await addAudit('request.create', `requestId=${nextRequest.requestId} applicant=${nextRequest.applicantName}`) } catch (e) {}
   return delay(enrichRequest(updated, updated.requests[updated.requests.length - 1]))
 }
 
@@ -361,6 +484,7 @@ export async function approveRequest(requestId, payload) {
     return db
   })
 
+  try { await addAudit('request.approve', `requestId=${requestId} assigned=${payload.assignedPersonnel || ''}`) } catch (e) {}
   return delay(enrichRequest(updated, updated.requests.find(request => request.id === requestId)))
 }
 
@@ -371,6 +495,7 @@ export async function rejectRequest(requestId) {
     return db
   })
 
+  try { await addAudit('request.reject', `requestId=${requestId}`) } catch (e) {}
   return delay(enrichRequest(updated, updated.requests.find(request => request.id === requestId)))
 }
 
@@ -395,6 +520,7 @@ export async function resetRequestToPending(requestId) {
     return db
   })
 
+  try { await addAudit('request.resetToPending', `requestId=${requestId}`) } catch (e) {}
   return delay(enrichRequest(updated, updated.requests.find(request => request.id === requestId)))
 }
 
@@ -405,5 +531,6 @@ export async function completeRequest(requestId, completionRemarks) {
     return db
   })
 
+  try { await addAudit('request.complete', `requestId=${requestId}`) } catch (e) {}
   return delay(enrichRequest(updated, updated.requests.find(request => request.id === requestId)))
 }
