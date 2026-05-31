@@ -24,10 +24,13 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [claims, setClaims] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [routeSignal, setRouteSignal] = useState(0)
 
   const isPublicRoute = () => {
     if (typeof window === 'undefined') return false
-    return ['/', '/login', '/request'].includes(window.location.pathname)
+    const path = window.location.pathname || '/'
+    // tolerate index.html and empty paths served by some dev servers
+    return ['/', '/login', '/request', '/index.html', ''].includes(path)
   }
 
   const resolveRoleKey = (admin, tokenClaims) => {
@@ -80,6 +83,42 @@ export function AuthProvider({ children }) {
   }, [])
 
   useEffect(() => {
+    if (!user || loading) return
+    refresh()
+    // Re-check the current token whenever the route changes so revoked sessions
+    // are denied even if the user only navigates within the SPA.
+  }, [routeSignal])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+
+    const notifyRouteChange = () => setRouteSignal(signal => signal + 1)
+    const history = window.history
+    const originalPushState = history.pushState
+    const originalReplaceState = history.replaceState
+
+    history.pushState = function pushState(...args) {
+      const result = originalPushState.apply(this, args)
+      notifyRouteChange()
+      return result
+    }
+
+    history.replaceState = function replaceState(...args) {
+      const result = originalReplaceState.apply(this, args)
+      notifyRouteChange()
+      return result
+    }
+
+    window.addEventListener('popstate', notifyRouteChange)
+
+    return () => {
+      history.pushState = originalPushState
+      history.replaceState = originalReplaceState
+      window.removeEventListener('popstate', notifyRouteChange)
+    }
+  }, [])
+
+  useEffect(() => {
     const handleStorage = (event) => {
       if (event.key !== 'lendit.backend.auth.token.v1') return
 
@@ -115,8 +154,10 @@ export function AuthProvider({ children }) {
         // Also clear token in localStorage if not already cleared
         if (typeof window !== 'undefined') {
           window.localStorage.removeItem('lendit.backend.auth.token.v1')
-          // Redirect to login page so user can re-authenticate
-          window.location.replace('/login')
+          // Only redirect to login if we're not already on a public route
+          if (!isPublicRoute()) {
+            window.location.replace('/login')
+          }
         }
       } catch (e) {
         // ignore
@@ -133,6 +174,27 @@ export function AuthProvider({ children }) {
       }
     }
   }, [])
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !user) return undefined
+
+    const HEARTBEAT_MS = 15000
+
+    const validateSession = async () => {
+      try {
+        await apiGetCurrentUser()
+      } catch (e) {
+        // apiRequest emits lendit:auth:expired on 401 and this context handles redirect.
+      }
+    }
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      validateSession()
+    }, HEARTBEAT_MS)
+
+    return () => window.clearInterval(timer)
+  }, [user])
 
   const login = async (username, password) => {
     const res = await apiLogin(username, password)

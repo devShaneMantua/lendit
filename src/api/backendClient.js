@@ -1,9 +1,9 @@
+// const DEFAULT_API_BASE_URL = 'http://localhost:8000/api/v1'
 const DEFAULT_API_BASE_URL = '/api/v1'
 const AUTH_TOKEN_KEY = 'lendit.backend.auth.token.v1'
-
 function pickApiBaseUrl() {
-  const configuredBaseUrl = String(import.meta.env?.VITE_API_BASE_URL || '').trim()
-  if (configuredBaseUrl.startsWith('/')) {
+  const configuredBaseUrl = String(import.meta.env?.VITE_API_BASE_URL ?? '').trim()
+  if (configuredBaseUrl) {
     return configuredBaseUrl.replace(/\/$/, '')
   }
 
@@ -44,7 +44,7 @@ export function clearAuthToken() {
 
 function buildUrl(path) {
   const normalizedPath = String(path || '').replace(/^\//, '')
-  return new URL(normalizedPath, `${resolveBaseUrl(API_BASE_URL)}/`).toString()
+   return new URL(normalizedPath, `${resolveBaseUrl(API_BASE_URL)}/`).toString()
 }
 
 function isJsonResponse(response) {
@@ -90,6 +90,18 @@ function normalizeUtcTimestamp(value) {
   // MySQL / backend may emit naive datetimes. Treat them as UTC so the UI
   // localizes them correctly instead of parsing them as local time.
   return text.includes('T') ? `${text}Z` : `${text.replace(' ', 'T')}Z`
+}
+
+function parseJwtPayload(token) {
+  try {
+    const parts = String(token || '').split('.')
+    if (parts.length < 2) return null
+    const payload = parts[1]
+    const padded = payload.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((payload.length + 3) % 4)
+    return JSON.parse(atob(padded))
+  } catch {
+    return null
+  }
 }
 
 export async function apiRequest(path, { method = 'GET', body, headers = {}, auth = true, retryOnAuthFailure = true } = {}) {
@@ -250,10 +262,13 @@ export async function deleteEquipment(equipmentId) {
 }
 
 export async function listRequests() {
+  const tokenClaims = parseJwtPayload(getAuthToken())
+  const canLoadAdmins = String(tokenClaims?.type || '').toLowerCase() === 'system'
+
   const [requests, equipment, admins] = await Promise.all([
     apiRequest('/requests'),
     apiRequest('/equipment', { auth: false }),
-    apiRequest('/admins').catch(() => []),
+    canLoadAdmins ? apiRequest('/admins').catch(() => []) : Promise.resolve([]),
   ])
 
   const equipmentById = indexById((Array.isArray(equipment) ? equipment : []).map(record => normalizeEquipmentRecord(record)))
@@ -335,7 +350,6 @@ export async function login(username, password) {
 
   if (payload?.access_token) {
     setAuthToken(payload.access_token)
-    console.log('backendClient: saved token', getAuthToken())
   }
 
   const admin = payload?.admin || null
@@ -366,7 +380,6 @@ export async function recoverSystemAdmin({ username, recovery_code }) {
   return apiRequest('/admins/recover', {
     method: 'POST',
     body: { username, recovery_code },
-    auth: false,
   })
 }
 

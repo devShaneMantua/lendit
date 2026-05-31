@@ -76,6 +76,9 @@ export default function Login() {
       setShowRecovery(false)
       setUsername(recUsername.trim())
       setPassword(res?.temp_password || '')
+      if (auth?.user && String(auth.user.username || '').toLowerCase() === recUsername.trim().toLowerCase()) {
+        await auth.logout()
+      }
       if (res?.recovery_code) {
         showToast(`Password recovered. New recovery code: ${res.recovery_code}`)
       } else {

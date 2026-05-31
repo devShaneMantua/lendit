@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { ArrowUpDown, CalendarDays, ChevronDown, CircleCheck, CircleX, Search, X } from 'lucide-react'
 import Sidebar from './Sidebar.jsx'
 import LoadingButton from './LoadingButton.jsx'
@@ -220,19 +220,23 @@ export default function RequestBoard({
 
   const personnelError = error === 'Assigned personnel is required for this request.' ? error : ''
   const pageError = error && !personnelError ? error : ''
+  const personnelRef = useRef(null)
 
   const handleAction = async (action) => {
     if (!selected) return
 
     try {
+      console.debug('handleAction start', { action, selectedId: selected?.id, personnel })
       setBusy(true)
       setError('')
 
       if (action === 'approve') {
+        console.debug('calling approveRequest', { id: selected.id, personnel })
         await approveRequest(selected.id, { assignedPersonnel: personnel })
       }
 
       if (action === 'reject') {
+        console.debug('calling rejectRequest', { id: selected.id })
         await rejectRequest(selected.id)
       }
 
@@ -518,11 +522,13 @@ export default function RequestBoard({
                         <div className="personnel-input-wrapper">
                           <input
                             placeholder="Enter personnel names"
-                            value={personnel}
-                            onChange={event => {
-                              setPersonnel(event.target.value)
-                              if (personnelError) setError('')
-                            }}
+                              ref={personnelRef}
+                              value={personnel}
+                              onChange={event => {
+                                const v = event.target.value
+                                setPersonnel(v)
+                                if (personnelError) setError('')
+                              }}
                           />
                         </div>
                         {personnelError && <div className="field-error" style={{ marginTop: 6 }}>{personnelError}</div>}
@@ -571,6 +577,9 @@ export default function RequestBoard({
                             // If personnel required, ensure admin entered personnel
                             if (selected?.requiresPersonnel && !(personnel && personnel.trim())) {
                               setError('Assigned personnel is required for this request.')
+                              try {
+                                personnelRef.current && personnelRef.current.focus()
+                              } catch (e) {}
                               return
                             }
                             setConfirmAction('approve')
