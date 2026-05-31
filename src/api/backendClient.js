@@ -1,7 +1,16 @@
 const DEFAULT_API_BASE_URL = '/api/v1'
 const AUTH_TOKEN_KEY = 'lendit.backend.auth.token.v1'
 
-export const API_BASE_URL = String(import.meta.env?.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/$/, '')
+function pickApiBaseUrl() {
+  const configuredBaseUrl = String(import.meta.env?.VITE_API_BASE_URL || '').trim()
+  if (configuredBaseUrl.startsWith('/')) {
+    return configuredBaseUrl.replace(/\/$/, '')
+  }
+
+  return DEFAULT_API_BASE_URL
+}
+
+export const API_BASE_URL = pickApiBaseUrl()
 
 function resolveBaseUrl(baseUrl) {
   if (/^https?:\/\//i.test(baseUrl)) {
