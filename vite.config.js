@@ -8,6 +8,13 @@ export default defineConfig({
     outDir: 'dist'
   },
   server: {
+    proxy: {
+      '/api/v1': {
+        target: 'https://lendit_backend.regulacion.cc',
+        changeOrigin: true,
+        secure: true
+      }
+    },
     allowedHosts: [
       'localhost',
       'lendit.regulacion.cc'

@@ -1,7 +1,19 @@
-const DEFAULT_API_BASE_URL = 'https://lendit_backend.regulacion.cc'
+const DEFAULT_API_BASE_URL = '/api/v1'
 const AUTH_TOKEN_KEY = 'lendit.backend.auth.token.v1'
 
 export const API_BASE_URL = String(import.meta.env?.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/$/, '')
+
+function resolveBaseUrl(baseUrl) {
+  if (/^https?:\/\//i.test(baseUrl)) {
+    return baseUrl.replace(/\/$/, '')
+  }
+
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return `${window.location.origin}${baseUrl}`.replace(/\/$/, '')
+  }
+
+  return baseUrl.replace(/\/$/, '')
+}
 
 export function getAuthToken() {
   if (typeof window === 'undefined') return ''
@@ -23,7 +35,7 @@ export function clearAuthToken() {
 
 function buildUrl(path) {
   const normalizedPath = String(path || '').replace(/^\//, '')
-  return new URL(normalizedPath, `${API_BASE_URL}/`).toString()
+  return new URL(normalizedPath, `${resolveBaseUrl(API_BASE_URL)}/`).toString()
 }
 
 function isJsonResponse(response) {
@@ -166,7 +178,7 @@ export function normalizeAuditLogRecord(record = {}) {
 export function normalizeEquipmentRecord(record = {}) {
   const rawImageUrl = record.image_url || record.imageUrl || ''
   const imageUrl = rawImageUrl
-    ? (/^https?:\/\//i.test(rawImageUrl) ? rawImageUrl : new URL(String(rawImageUrl).replace(/^\//, ''), `${API_BASE_URL}/`).toString())
+    ? (/^https?:\/\//i.test(rawImageUrl) ? rawImageUrl : new URL(String(rawImageUrl).replace(/^\//, ''), `${resolveBaseUrl(API_BASE_URL)}/`).toString())
     : ''
 
   return {
