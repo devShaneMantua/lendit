@@ -4,6 +4,8 @@ export function normalizeValidationErrors(payload, fallback = 'Request failed.')
     equipment_name: 'name',
     equipment_type: 'type',
     equipment_total_quantity: 'total_quantity',
+    new_password: 'new_password',
+    confirm_password: 'confirm_password',
   }
   if (!payload) {
     result._general = fallback

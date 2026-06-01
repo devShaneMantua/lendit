@@ -6,6 +6,7 @@ import LoadingButton from '../components/LoadingButton.jsx'
 import { useAuth } from '../contexts/AuthContext.jsx'
 import { updateProfile, changeCurrentPassword } from '../api/backendClient.js'
 import { getRoleRoute } from '../utils/roleRoutes.js'
+import normalizeValidationErrors from '../utils/validation.js'
 
 export default function Profile() {
   const navigate = useNavigate()
@@ -88,7 +89,16 @@ export default function Profile() {
       setForceResetModal(false)
       navigate(getRoleRoute(authUser?.roleKey))
     } catch (err) {
-      setForceError(err.message || 'Unable to change password.')
+      if (err?.payload) {
+        const normalized = normalizeValidationErrors(err.payload)
+        const fieldMessage = Object.values(normalized.fields).filter(Boolean).join(' ')
+        const friendlyMessage = normalized._general && !/^field required$/i.test(normalized._general)
+          ? normalized._general
+          : fieldMessage || 'Please check the password requirements and try again.'
+        setForceError(friendlyMessage)
+      } else {
+        setForceError(err.message || 'Unable to change password.')
+      }
     } finally {
       setForceSaving(false)
     }
