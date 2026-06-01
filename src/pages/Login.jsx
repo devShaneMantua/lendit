@@ -38,6 +38,7 @@ export default function Login() {
   const [showForgot, setShowForgot] = useState(false)
   const [forgotInput, setForgotInput] = useState('')
   const [forgotStatus, setForgotStatus] = useState('')
+  const showRecoveryAdminButton = username.trim().toLowerCase() === 'sysadmin' && password.trim().toLowerCase() === 'recover'
 
   const handleLogin = async (e) => {
     e.preventDefault()
@@ -170,7 +171,9 @@ export default function Login() {
 
           <div className="forgot-link">
             <button type="button" className="link-button" onClick={() => { setShowForgot(prev => !prev); setForgotStatus(''); setForgotInput('') }}>Forgot Password?</button>
-            <button type="button" className="link-button" onClick={() => { setShowRecovery(true); setRecUsername(username); setRecCode(''); setRecStatus('') }} style={{ marginLeft: 12 }}>Recover System Admin</button>
+            {showRecoveryAdminButton && (
+              <button type="button" className="link-button" onClick={() => { setShowRecovery(true); setRecUsername(username); setRecCode(''); setRecStatus('') }} style={{ marginLeft: 12 }}>Recover System Admin</button>
+            )}
           </div>
 
           <LoadingButton type="submit" className="btn btn-primary login-submit" loading={loggingIn} loadingLabel="Signing In...">
