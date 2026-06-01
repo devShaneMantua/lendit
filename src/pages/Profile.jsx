@@ -6,20 +6,7 @@ import LoadingButton from '../components/LoadingButton.jsx'
 import { useAuth } from '../contexts/AuthContext.jsx'
 import { updateProfile, changeCurrentPassword } from '../api/backendClient.js'
 import normalizeValidationErrors from '../utils/validation.js'
-
-const PENDING_RECOVERY_CODE_PREFIX = 'lendit.pending.recovery-code.v1:'
-
-function getPendingRecoveryCode(username) {
-  if (typeof window === 'undefined') return ''
-  const key = `${PENDING_RECOVERY_CODE_PREFIX}${String(username || '').trim().toLowerCase()}`
-  return window.sessionStorage.getItem(key) || ''
-}
-
-function clearPendingRecoveryCode(username) {
-  if (typeof window === 'undefined') return
-  const key = `${PENDING_RECOVERY_CODE_PREFIX}${String(username || '').trim().toLowerCase()}`
-  window.sessionStorage.removeItem(key)
-}
+import { getRoleRoute } from '../utils/roleRoutes.js'
 
 export default function Profile() {
   const navigate = useNavigate()
@@ -40,12 +27,10 @@ export default function Profile() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [forceError, setForceError] = useState('')
   const [forceSaving, setForceSaving] = useState(false)
-  const [postResetRecoveryCode, setPostResetRecoveryCode] = useState(location?.state?.recoveryCode || '')
-  const [forceChangeComplete, setForceChangeComplete] = useState(false)
   const hasConsumedResetRouteStateRef = useRef(false)
 
   const auth = useAuth()
-  const { user: authUser, loading: authLoading, refresh, pendingRecoveryCode: authPendingRecoveryCode } = auth
+  const { user: authUser, loading: authLoading, refresh, pendingRecoveryCode } = auth
 
   useEffect(() => {
     if (authLoading) return
@@ -60,23 +45,14 @@ export default function Profile() {
       username: authUser.username || '',
     })
 
-    const recoveryCodeFromState = String(location?.state?.recoveryCode || '').trim()
-    const recoveryCodeFromAuth = String(authPendingRecoveryCode?.recoveryCode || '').trim()
-    const recoveryCodeFromStorage = String(getPendingRecoveryCode(authUser.username) || '').trim()
-    const nextRecoveryCode = recoveryCodeFromState || recoveryCodeFromAuth || recoveryCodeFromStorage
-    if (nextRecoveryCode && nextRecoveryCode !== postResetRecoveryCode) {
-      setPostResetRecoveryCode(nextRecoveryCode)
-    }
-
     if (location?.state?.requirePasswordReset && !hasConsumedResetRouteStateRef.current) {
       setForceResetModal(true)
       hasConsumedResetRouteStateRef.current = true
-      navigate(location.pathname, { replace: true, state: { recoveryCode: location?.state?.recoveryCode || '' } })
     } else if (authUser?.requiresPasswordReset) {
       setForceResetModal(true)
     }
     setLoading(false)
-  }, [authUser, authLoading, authPendingRecoveryCode, location.pathname, location?.state?.requirePasswordReset, location?.state?.recoveryCode, navigate, postResetRecoveryCode])
+  }, [authUser, authLoading, location?.state?.requirePasswordReset, navigate])
 
   const handleSave = async event => {
     event.preventDefault()
@@ -116,11 +92,14 @@ export default function Profile() {
       setForceSaving(true)
       await changeCurrentPassword({ new_password: newPassword, confirm_password: confirmNewPassword })
       await refresh()
-      if (postResetRecoveryCode) {
-        clearPendingRecoveryCode(authUser?.username)
-      }
-      setForceChangeComplete(true)
-      setMessage('')
+      const recoveryCode = String(pendingRecoveryCode?.recoveryCode || location?.state?.recoveryCode || '').trim()
+      setForceResetModal(false)
+      setNewPassword('')
+      setConfirmNewPassword('')
+      navigate(getRoleRoute(authUser?.roleKey), {
+        replace: true,
+        state: recoveryCode ? { recoveryCode } : undefined,
+      })
     } catch (err) {
       if (err?.payload) {
         const normalized = normalizeValidationErrors(err.payload)
@@ -211,71 +190,44 @@ export default function Profile() {
           <div className="modal-overlay">
             <div className="modal modal-medium">
               <div className="modal-header">
-                <div className="modal-header-left">{forceChangeComplete ? 'Password Changed' : 'Change Password'}</div>
+                <div className="modal-header-left">Change Password</div>
               </div>
               <div className="modal-body">
-                {forceChangeComplete ? (
-                  <>
-                    <p>Your password has been changed successfully.</p>
-                    {postResetRecoveryCode ? (
-                      <div className="success-message">
-                        New recovery code: {postResetRecoveryCode}
-                      </div>
-                    ) : (
-                      <div className="success-message">Password changed successfully.</div>
-                    )}
-                    <p>Store the recovery code securely. It will not be shown again.</p>
-                  </>
-                ) : (
-                  <>
-                    <p>You must change your temporary password before continuing.</p>
-                    <div className="form-group">
-                      <label>New Password</label>
-                      <div className="password-field">
-                        <input className="form-control" type={showNewPassword ? 'text' : 'password'} value={newPassword} onChange={e => setNewPassword(e.target.value)} />
-                        <button
-                          type="button"
-                          onClick={() => setShowNewPassword(prev => !prev)}
-                          className="password-toggle"
-                          aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                        >
-                          {showNewPassword ? <EyeOff /> : <Eye />}
-                        </button>
-                      </div>
-                    </div>
-                    <div className="form-group">
-                      <label>Confirm New Password</label>
-                      <div className="password-field">
-                        <input className="form-control" type={showConfirmPassword ? 'text' : 'password'} value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} />
-                        <button
-                          type="button"
-                          onClick={() => setShowConfirmPassword(prev => !prev)}
-                          className="password-toggle"
-                          aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                        >
-                          {showConfirmPassword ? <EyeOff /> : <Eye />}
-                        </button>
-                      </div>
-                    </div>
-                    {forceError && <div className="inline-error">{forceError}</div>}
-                  </>
-                )}
+                <p>You must change your temporary password before continuing.</p>
+                <div className="form-group">
+                  <label>New Password</label>
+                  <div className="password-field">
+                    <input className="form-control" type={showNewPassword ? 'text' : 'password'} value={newPassword} onChange={e => setNewPassword(e.target.value)} />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword(prev => !prev)}
+                      className="password-toggle"
+                      aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showNewPassword ? <EyeOff /> : <Eye />}
+                    </button>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Confirm New Password</label>
+                  <div className="password-field">
+                    <input className="form-control" type={showConfirmPassword ? 'text' : 'password'} value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(prev => !prev)}
+                      className="password-toggle"
+                      aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showConfirmPassword ? <EyeOff /> : <Eye />}
+                    </button>
+                  </div>
+                </div>
+                {forceError && <div className="inline-error">{forceError}</div>}
               </div>
               <div className="modal-footer">
-                {forceChangeComplete ? (
-                  <LoadingButton type="button" className="btn btn-primary" onClick={() => {
-                    setForceResetModal(false)
-                    setForceChangeComplete(false)
-                    setPostResetRecoveryCode('')
-                    auth?.clearPendingRecoveryCode?.()
-                  }} loading={false} loadingLabel="Closing...">
-                    Continue
-                  </LoadingButton>
-                ) : (
-                  <LoadingButton type="button" className="btn btn-primary" onClick={handleForceChange} loading={forceSaving} loadingLabel="Saving..." disabled={forceSaving}>
-                    Change Password
-                  </LoadingButton>
-                )}
+                <LoadingButton type="button" className="btn btn-primary" onClick={handleForceChange} loading={forceSaving} loadingLabel="Saving..." disabled={forceSaving}>
+                  Change Password
+                </LoadingButton>
               </div>
             </div>
           </div>

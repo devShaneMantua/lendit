@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Sidebar from '../../components/Sidebar.jsx'
 import ConfirmModal from '../../components/ConfirmModal.jsx'
@@ -6,6 +6,21 @@ import LoadingButton from '../../components/LoadingButton.jsx'
 import { KeyRound, PencilLine, Plus, Search, Trash2, X, Eye, EyeOff, Copy } from 'lucide-react'
 import { deleteAdmin, listAdmins, resetAdminPassword, createAdmin, updateAdmin } from '../../api/backendClient.js'
 import { generateRecoveryCode } from '../../api/backendClient.js'
+import { useAuth } from '../../contexts/AuthContext.jsx'
+
+const PENDING_RECOVERY_CODE_PREFIX = 'lendit.pending.recovery-code.v1:'
+
+function getPendingRecoveryCode(username) {
+  if (typeof window === 'undefined') return ''
+  const key = `${PENDING_RECOVERY_CODE_PREFIX}${String(username || '').trim().toLowerCase()}`
+  return window.sessionStorage.getItem(key) || ''
+}
+
+function clearPendingRecoveryCode(username) {
+  if (typeof window === 'undefined') return
+  const key = `${PENDING_RECOVERY_CODE_PREFIX}${String(username || '').trim().toLowerCase()}`
+  window.sessionStorage.removeItem(key)
+}
 
 function getBadgeClass(type) {
   if (type === 'system') return 'badge badge-system'
@@ -14,6 +29,8 @@ function getBadgeClass(type) {
 }
 
 export default function AdminDirectory() {
+  const auth = useAuth()
+  const hasConsumedRecoveryRouteStateRef = useRef(false)
   const [admins, setAdmins] = useState([])
   const [search, setSearch] = useState('')
   const [showAdd, setShowAdd] = useState(false)
@@ -41,6 +58,25 @@ export default function AdminDirectory() {
   const location = useLocation()
   const navigate = useNavigate()
 
+  useEffect(() => {
+    const codeFromState = String(location?.state?.recoveryCode || '').trim()
+    const codeFromAuth = String(auth?.pendingRecoveryCode?.recoveryCode || '').trim()
+    const codeFromStorage = auth?.user?.username ? String(getPendingRecoveryCode(auth.user.username) || '').trim() : ''
+    const nextRecoveryCode = codeFromState || codeFromAuth || codeFromStorage
+
+    if (!nextRecoveryCode) return
+    if (hasConsumedRecoveryRouteStateRef.current && nextRecoveryCode === recoveryCode && showRecoveryVisible) return
+
+    setRecoveryCode(nextRecoveryCode)
+    setRecoveryCopyStatus('')
+    setShowRecoveryVisible(true)
+    hasConsumedRecoveryRouteStateRef.current = true
+
+    if (location?.state?.recoveryCode) {
+      navigate(location.pathname, { replace: true, state: {} })
+    }
+  }, [auth?.pendingRecoveryCode?.recoveryCode, auth?.user?.username, location?.state?.recoveryCode, location.pathname, navigate, recoveryCode, showRecoveryVisible])
+
   const closeConfirmModal = () => setConfirmOptions({ open: false })
 
   const resetTempModalState = () => {
@@ -56,6 +92,9 @@ export default function AdminDirectory() {
     setShowRecoveryVisible(false)
     setRecoveryCode('')
     setRecoveryCopyStatus('')
+    hasConsumedRecoveryRouteStateRef.current = false
+    clearPendingRecoveryCode(auth?.user?.username)
+    auth?.clearPendingRecoveryCode?.()
   }
 
   const resetTransientAdminModals = () => {
