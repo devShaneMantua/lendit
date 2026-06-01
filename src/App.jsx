@@ -17,12 +17,10 @@ import AuditLogs from './pages/system-admin/AuditLogs.jsx'
 
 // Multimedia Admin pages
 import PendingRequests from './pages/multimedia-admin/PendingRequests.jsx'
-import MultimediaRequests from './pages/multimedia-admin/MultimediaRequests.jsx'
 import HandledRequests from './pages/multimedia-admin/HandledRequests.jsx'
 
 // Equipment Admin pages
 import EquipmentPendingRequests from './pages/equipment-admin/PendingRequests.jsx'
-import EquipmentAdminRequests from './pages/equipment-admin/EquipmentAdminRequests.jsx'
 import EquipmentAdminHistory from './pages/equipment-admin/EquipmentAdminHistory.jsx'
 import ReturnEquipment from './pages/equipment-admin/ReturnEquipment.jsx'
 import Equipment from './pages/equipment-admin/Equipment.jsx'
@@ -45,12 +43,12 @@ export default function App() {
 
         {/* Multimedia Admin */}
         <Route path="/multimedia-admin/pending" element={<RequireAuth><RequireRole allowed={["multimedia-admin"]}><PendingRequests /></RequireRole></RequireAuth>} />
-        <Route path="/multimedia-admin/requests" element={<RequireAuth><RequireRole allowed={["multimedia-admin"]}><MultimediaRequests /></RequireRole></RequireAuth>} />
+        <Route path="/multimedia-admin/requests" element={<Navigate to="/multimedia-admin/handled" replace />} />
         <Route path="/multimedia-admin/handled" element={<RequireAuth><RequireRole allowed={["multimedia-admin"]}><HandledRequests /></RequireRole></RequireAuth>} />
 
         {/* Equipment Admin */}
         <Route path="/equipment-admin/pending" element={<RequireAuth><RequireRole allowed={["equipment-admin"]}><EquipmentPendingRequests /></RequireRole></RequireAuth>} />
-        <Route path="/equipment-admin/requests" element={<RequireAuth><RequireRole allowed={["equipment-admin"]}><EquipmentAdminRequests /></RequireRole></RequireAuth>} />
+        <Route path="/equipment-admin/requests" element={<Navigate to="/equipment-admin/pending" replace />} />
         <Route path="/equipment-admin/history" element={<RequireAuth><RequireRole allowed={["equipment-admin"]}><EquipmentAdminHistory /></RequireRole></RequireAuth>} />
         <Route path="/equipment-admin/return" element={<RequireAuth><RequireRole allowed={["equipment-admin"]}><ReturnEquipment /></RequireRole></RequireAuth>} />
         <Route path="/equipment-admin/equipment" element={<RequireAuth><RequireRole allowed={["equipment-admin"]}><Equipment /></RequireRole></RequireAuth>} />

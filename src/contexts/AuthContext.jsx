@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { login as apiLogin, getCurrentUser as apiGetCurrentUser, logout as apiLogout, refreshAuthSession as apiRefreshSession, getAuthToken } from '../api/backendClient.js'
 
 const AuthContext = createContext(null)
@@ -25,6 +25,8 @@ export function AuthProvider({ children }) {
   const [claims, setClaims] = useState(null)
   const [loading, setLoading] = useState(true)
   const [routeSignal, setRouteSignal] = useState(0)
+  const sessionValidationInFlightRef = useRef(false)
+  const lastSessionValidationAtRef = useRef(0)
 
   const isPublicRoute = () => {
     if (typeof window === 'undefined') return false
@@ -41,6 +43,29 @@ export function AuthProvider({ children }) {
 
     return admin?.roleKey || null
   }
+
+  const validateSession = useCallback(async ({ minIntervalMs = 0 } = {}) => {
+    if (typeof window === 'undefined') return
+    if (!user) return
+
+    const now = Date.now()
+    if (minIntervalMs > 0 && now - lastSessionValidationAtRef.current < minIntervalMs) {
+      return
+    }
+    if (sessionValidationInFlightRef.current) {
+      return
+    }
+
+    sessionValidationInFlightRef.current = true
+    lastSessionValidationAtRef.current = now
+    try {
+      await apiGetCurrentUser()
+    } catch (e) {
+      // apiRequest emits lendit:auth:expired on 401 and this context handles redirect.
+    } finally {
+      sessionValidationInFlightRef.current = false
+    }
+  }, [user])
 
   const refresh = async () => {
     setLoading(true)
@@ -84,10 +109,10 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!user || loading) return
-    refresh()
+    validateSession({ minIntervalMs: 5000 })
     // Re-check the current token whenever the route changes so revoked sessions
     // are denied even if the user only navigates within the SPA.
-  }, [routeSignal])
+  }, [routeSignal, user, loading, validateSession])
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined
@@ -180,21 +205,13 @@ export function AuthProvider({ children }) {
 
     const HEARTBEAT_MS = 15000
 
-    const validateSession = async () => {
-      try {
-        await apiGetCurrentUser()
-      } catch (e) {
-        // apiRequest emits lendit:auth:expired on 401 and this context handles redirect.
-      }
-    }
-
     const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return
-      validateSession()
+      validateSession({ minIntervalMs: HEARTBEAT_MS })
     }, HEARTBEAT_MS)
 
     return () => window.clearInterval(timer)
-  }, [user])
+  }, [user, validateSession])
 
   const login = async (username, password) => {
     const res = await apiLogin(username, password)

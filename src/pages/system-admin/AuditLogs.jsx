@@ -8,6 +8,7 @@ export default function AuditLogs() {
   const [logs, setLogs] = React.useState([])
   const [admins, setAdmins] = React.useState([])
   const [loading, setLoading] = React.useState(true)
+  const [loadError, setLoadError] = React.useState('')
   const [confirmOptions, setConfirmOptions] = React.useState({ open: false })
   const [page, setPage] = React.useState(1)
   const [clearingLogs, setClearingLogs] = React.useState(false)
@@ -15,12 +16,15 @@ export default function AuditLogs() {
 
   const load = async () => {
     setLoading(true)
+    setLoadError('')
     try {
       const [a, l] = await Promise.all([listAdmins(), listAuditLogs()])
       setAdmins(a || [])
       setLogs(l || [])
     } catch (e) {
-      console.error(e)
+      setAdmins([])
+      setLogs([])
+      setLoadError(e?.message || 'Unable to load audit logs right now.')
     } finally {
       setLoading(false)
     }
@@ -39,7 +43,7 @@ export default function AuditLogs() {
         try {
           setClearingLogs(true)
           await clearAuditLogs()
-          load()
+          await load()
         } catch (e) {
           console.error(e)
         } finally {
@@ -99,57 +103,70 @@ export default function AuditLogs() {
 
         <div className="card">
           <div className="card-body">
-            {loading ? (
-              <p>Loading…</p>
-            ) : logs.length === 0 ? (
-              <p>No audit logs found.</p>
-            ) : (
-              <>
-                <div className="table-toolbar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
-                  <div style={{ color: 'var(--text-gray)', fontSize: 13 }}>{startIndex + 1}-{endIndex} of {total}</div>
-                  <div className="pagination" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <button className="page-btn" onClick={() => setPage(1)} disabled={currentPage === 1}>«</button>
-                    <button className="page-btn" onClick={() => setPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1}>‹</button>
-                    {getPageNumbers(currentPage, totalPages).map((p, i) => (
-                      typeof p === 'string' ? (
-                        <div key={`e-${i}`} className="page-btn ellipsis">{p}</div>
-                      ) : (
-                        <button key={p} className={`page-btn ${p === currentPage ? 'active' : ''}`} onClick={() => setPage(p)}>{p}</button>
-                      )
-                    ))}
-                    <button className="page-btn" onClick={() => setPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages}>›</button>
-                    <button className="page-btn" onClick={() => setPage(totalPages)} disabled={currentPage === totalPages}>»</button>
-                  </div>
+            {!loading && logs.length > 0 && (
+              <div className="table-toolbar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+                <div style={{ color: 'var(--text-gray)', fontSize: 13 }}>{startIndex + 1}-{endIndex} of {total}</div>
+                <div className="pagination" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <button className="page-btn" onClick={() => setPage(1)} disabled={currentPage === 1}>«</button>
+                  <button className="page-btn" onClick={() => setPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1}>‹</button>
+                  {getPageNumbers(currentPage, totalPages).map((p, i) => (
+                    typeof p === 'string' ? (
+                      <div key={`e-${i}`} className="page-btn ellipsis">{p}</div>
+                    ) : (
+                      <button key={p} className={`page-btn ${p === currentPage ? 'active' : ''}`} onClick={() => setPage(p)}>{p}</button>
+                    )
+                  ))}
+                  <button className="page-btn" onClick={() => setPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages}>›</button>
+                  <button className="page-btn" onClick={() => setPage(totalPages)} disabled={currentPage === totalPages}>»</button>
                 </div>
-
-                <div className="table-responsive">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>Time</th>
-                        <th>User</th>
-                        <th>Action</th>
-                        <th>Details</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visibleLogs.map(row => (
-                        <tr key={row.id}>
-                          <td>{new Date(row.timestamp).toLocaleString()}</td>
-                          <td>{getUserName(row.userId)}</td>
-                          <td>{row.action}</td>
-                          <td style={{ whiteSpace: 'pre-wrap' }}>{row.details}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
-                  <div style={{ color: 'var(--text-gray)', fontSize: 13 }}>Page {currentPage} of {totalPages}</div>
-                </div>
-              </>
+              </div>
             )}
+
+            <div className="table-responsive">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={4} className="table-loading-cell">
+                        <span className="table-loading-content">
+                          <span className="table-loading-spinner" aria-hidden="true" />
+                          <span>Loading audit logs...</span>
+                        </span>
+                      </td>
+                    </tr>
+                  ) : visibleLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} style={{ textAlign: 'center', color: '#9a8979', padding: 32 }}>
+                        No audit logs found.
+                      </td>
+                    </tr>
+                  ) : visibleLogs.map(row => (
+                    <tr key={row.id}>
+                      <td>{new Date(row.timestamp).toLocaleString()}</td>
+                      <td>{getUserName(row.userId)}</td>
+                      <td>{row.action}</td>
+                      <td style={{ whiteSpace: 'pre-wrap' }}>{row.details}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {!loading && logs.length > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
+                <div style={{ color: 'var(--text-gray)', fontSize: 13 }}>Page {currentPage} of {totalPages}</div>
+              </div>
+            )}
+
+            {loadError && <div className="inline-error">{loadError}</div>}
           </div>
         </div>
       </main>

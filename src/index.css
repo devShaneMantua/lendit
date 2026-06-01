@@ -406,6 +406,29 @@ td {
   font-size: 14px;
 }
 
+.table-loading-cell {
+  text-align: center;
+  color: var(--text-gray);
+  padding: 32px;
+  font-weight: 600;
+}
+
+.table-loading-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.table-loading-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--primary);
+  border-right-color: transparent;
+  animation: button-spin 0.75s linear infinite;
+}
+
 tr:last-child td {
   border-bottom: none;
 }

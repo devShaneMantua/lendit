@@ -30,6 +30,8 @@ export default function Equipment() {
   const [toast, setToast] = useState({ message: '', type: 'success' })
   const [savingEquipment, setSavingEquipment] = useState(false)
   const [deletingEquipment, setDeletingEquipment] = useState(false)
+  const [loadingEquipment, setLoadingEquipment] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   const resetEquipmentForm = () => {
     setForm({ name: '', type: 'photo_video_equipment', totalQuantity: 1 })
@@ -43,7 +45,16 @@ export default function Equipment() {
   }
 
   const loadEquipment = async () => {
-    setEquipment(await listEquipment())
+    setLoadingEquipment(true)
+    setLoadError('')
+    try {
+      setEquipment(await listEquipment())
+    } catch (err) {
+      setEquipment([])
+      setLoadError(err?.message || 'Unable to load equipment right now.')
+    } finally {
+      setLoadingEquipment(false)
+    }
   }
 
   useEffect(() => { loadEquipment() }, [])
@@ -201,7 +212,22 @@ export default function Equipment() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map(item => (
+              {loadingEquipment ? (
+                <tr>
+                  <td colSpan={7} className="table-loading-cell">
+                    <span className="table-loading-content">
+                      <span className="table-loading-spinner" aria-hidden="true" />
+                      <span>Loading equipment...</span>
+                    </span>
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', color: '#9a8979', padding: 32 }}>
+                    No equipment found
+                  </td>
+                </tr>
+              ) : filtered.map(item => (
                 <tr key={item.id}>
                   <td style={{ width: 64 }}>
                     {item.imageUrl ? <img src={item.imageUrl} alt={item.name} style={{ width: 48, height: 36, objectFit: 'cover', borderRadius: 6 }} /> : <div style={{ width: 48, height: 36, background: '#fbf5f5', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>📷</div>}
@@ -227,6 +253,8 @@ export default function Equipment() {
             </tbody>
           </table>
         </div>
+
+        {loadError && <div className="inline-error">{loadError}</div>}
 
       </main>
 

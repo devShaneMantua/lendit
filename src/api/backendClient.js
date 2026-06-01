@@ -1,6 +1,8 @@
 // const DEFAULT_API_BASE_URL = 'http://localhost:8000/api/v1'
 const DEFAULT_API_BASE_URL = '/api/v1'
 const AUTH_TOKEN_KEY = 'lendit.backend.auth.token.v1'
+let refreshSessionPromise = null
+
 function pickApiBaseUrl() {
   const configuredBaseUrl = String(import.meta.env?.VITE_API_BASE_URL ?? '').trim()
   if (configuredBaseUrl) {
@@ -40,6 +42,16 @@ export function setAuthToken(token) {
 
 export function clearAuthToken() {
   setAuthToken('')
+}
+
+async function ensureFreshSession() {
+  if (!refreshSessionPromise) {
+    refreshSessionPromise = refreshAuthSession().finally(() => {
+      refreshSessionPromise = null
+    })
+  }
+
+  return refreshSessionPromise
 }
 
 function buildUrl(path) {
@@ -128,7 +140,7 @@ export async function apiRequest(path, { method = 'GET', body, headers = {}, aut
   if (!response.ok) {
     if (response.status === 401 && auth && retryOnAuthFailure && path !== '/admins/refresh') {
       try {
-        await refreshAuthSession()
+        await ensureFreshSession()
         return apiRequest(path, { method, body, headers, auth, retryOnAuthFailure: false })
       } catch {
         // fall through to the normal error handling below

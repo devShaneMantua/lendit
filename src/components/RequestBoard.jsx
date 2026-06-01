@@ -99,6 +99,7 @@ export default function RequestBoard({
   const [showStatusFilter, setShowStatusFilter] = useState(false)
   const [sortIndex, setSortIndex] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [loadingRequests, setLoadingRequests] = useState(true)
   const [error, setError] = useState('')
   const [userRole, setUserRole] = useState(sidebarRole)
   const [currentUser, setCurrentUser] = useState(null)
@@ -118,11 +119,22 @@ export default function RequestBoard({
 
   useEffect(() => {
     let mounted = true
+    setLoadingRequests(true)
+    setError('')
 
-    listRequests().then(data => {
-      if (!mounted) return
-      setRequests(data)
-    })
+    listRequests()
+      .then(data => {
+        if (!mounted) return
+        setRequests(data)
+      })
+      .catch(err => {
+        if (!mounted) return
+        setError(err?.message || 'Unable to load requests right now.')
+      })
+      .finally(() => {
+        if (!mounted) return
+        setLoadingRequests(false)
+      })
 
     if (!sidebarRole) {
       if (mounted && authUser) {
@@ -201,8 +213,10 @@ export default function RequestBoard({
   }, [currentPage, enablePagination, totalPages])
 
   const refresh = async (keepSelection = true) => {
+    setLoadingRequests(true)
     const data = await listRequests()
     setRequests(data)
+    setLoadingRequests(false)
     if (!keepSelection) {
       setSelected(null)
     }
@@ -362,7 +376,16 @@ export default function RequestBoard({
               </tr>
             </thead>
             <tbody>
-              {pagedRequests.length === 0 ? (
+              {loadingRequests ? (
+                <tr>
+                  <td colSpan={columns.length} className="table-loading-cell">
+                    <span className="table-loading-content">
+                      <span className="table-loading-spinner" aria-hidden="true" />
+                      <span>Loading requests...</span>
+                    </span>
+                  </td>
+                </tr>
+              ) : pagedRequests.length === 0 ? (
                 <tr>
                   <td colSpan={columns.length} style={{ textAlign: 'center', color: '#9a8979', padding: 32 }}>
                     {emptyMessage}
@@ -394,7 +417,7 @@ export default function RequestBoard({
           </table>
         </div>
 
-        {enablePagination && visibleRequests.length > 0 && (
+        {enablePagination && !loadingRequests && visibleRequests.length > 0 && (
           <div className="pagination-bar">
             <div className="pagination-info">
               Showing {startIndex + 1}-{Math.min(startIndex + pageSize, visibleRequests.length)} of {visibleRequests.length}

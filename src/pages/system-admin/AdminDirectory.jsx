@@ -37,6 +37,7 @@ export default function AdminDirectory() {
   const [confirmOptions, setConfirmOptions] = useState({ open: false })
   const [generatingRecovery, setGeneratingRecovery] = useState(false)
   const [deletingAdmin, setDeletingAdmin] = useState(false)
+  const [loadingAdmins, setLoadingAdmins] = useState(true)
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -90,7 +91,16 @@ export default function AdminDirectory() {
   }
 
   const loadAdmins = async () => {
-    setAdmins(await listAdmins())
+    setLoadingAdmins(true)
+    try {
+      setAdmins(await listAdmins())
+      setError('')
+    } catch (err) {
+      setAdmins([])
+      setError(err?.message || 'Unable to load admins right now.')
+    } finally {
+      setLoadingAdmins(false)
+    }
   }
 
   useEffect(() => {
@@ -293,7 +303,22 @@ export default function AdminDirectory() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map(admin => (
+              {loadingAdmins ? (
+                <tr>
+                  <td colSpan={3} className="table-loading-cell">
+                    <span className="table-loading-content">
+                      <span className="table-loading-spinner" aria-hidden="true" />
+                      <span>Loading admins...</span>
+                    </span>
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={3} style={{ textAlign: 'center', color: '#9a8979', padding: 32 }}>
+                    No admins found
+                  </td>
+                </tr>
+              ) : filtered.map(admin => (
                 <tr key={admin.id}>
                   <td>{admin.username}</td>
                   <td><span className={getBadgeClass(admin.type)}>{admin.roleLabel || admin.type}</span></td>

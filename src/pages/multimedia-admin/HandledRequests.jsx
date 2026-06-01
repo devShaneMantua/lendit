@@ -4,7 +4,7 @@ import RequestBoard from '../../components/RequestBoard.jsx'
 export default function HandledRequests() {
   return (
     <RequestBoard
-      title="Handled Requests"
+      title="My Handled Requests"
       mode="history"
       scope="handled"
       sidebarRole="multimedia-admin"

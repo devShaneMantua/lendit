@@ -10,11 +10,10 @@ const navConfigs = {
   ],
   'multimedia-admin': [
     { label: 'Pending Requests', icon: Clock3, path: '/multimedia-admin/pending' },
-    { label: 'Requests', icon: ClipboardList, path: '/multimedia-admin/requests' },
     { label: 'Handled Requests', icon: BookOpen, path: '/multimedia-admin/handled' },
   ],
   'equipment-admin': [
-    { label: 'Requests', icon: ClipboardList, path: '/equipment-admin/requests' },
+    { label: 'Pending Requests', icon: ClipboardList, path: '/equipment-admin/pending' },
     { label: 'Return Equipment', icon: RotateCcw, path: '/equipment-admin/return' },
     { label: 'Equipment', icon: Box, path: '/equipment-admin/equipment' },
     { label: 'History', icon: Clock3, path: '/equipment-admin/history' },
