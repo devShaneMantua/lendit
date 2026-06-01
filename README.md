@@ -1,7 +1,5 @@
 # LendIT — Frontend Prototype
 
-Small React + Vite frontend for the LendIT equipment lending prototype.
-
 ## Quick start
 
 - Install dependencies:
