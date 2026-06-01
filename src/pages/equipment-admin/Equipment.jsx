@@ -5,6 +5,7 @@ import LoadingButton from '../../components/LoadingButton.jsx'
 import { deleteEquipment, listEquipment, createEquipment, updateEquipment } from '../../api/backendClient.js'
 import normalizeValidationErrors from '../../utils/validation.js'
 import { equipmentTypeLabel } from '../../utils/requestUtils.js'
+import { useToast } from '../../contexts/ToastContext.jsx'
 
 const equipmentTypes = [
   'light_equipment',
@@ -27,11 +28,10 @@ export default function Equipment() {
   const [formErrors, setFormErrors] = useState({ _general: null, fields: {} })
   const [imagePreview, setImagePreview] = useState('')
   const [imageFile, setImageFile] = useState(null)
-  const [toast, setToast] = useState({ message: '', type: 'success' })
   const [savingEquipment, setSavingEquipment] = useState(false)
   const [deletingEquipment, setDeletingEquipment] = useState(false)
   const [loadingEquipment, setLoadingEquipment] = useState(true)
-  const [loadError, setLoadError] = useState('')
+  const { showToast, showError } = useToast()
 
   const resetEquipmentForm = () => {
     setForm({ name: '', type: 'photo_video_equipment', totalQuantity: 1 })
@@ -46,29 +46,17 @@ export default function Equipment() {
 
   const loadEquipment = async () => {
     setLoadingEquipment(true)
-    setLoadError('')
     try {
       setEquipment(await listEquipment())
     } catch (err) {
       setEquipment([])
-      setLoadError(err?.message || 'Unable to load equipment right now.')
+      showError(err, 'loadEquipment')
     } finally {
       setLoadingEquipment(false)
     }
   }
 
   useEffect(() => { loadEquipment() }, [])
-
-  useEffect(() => {
-    if (!toast.message) return undefined
-
-    const timer = setTimeout(() => setToast({ message: '', type: 'success' }), 3000)
-    return () => clearTimeout(timer)
-  }, [toast.message])
-
-  const showToast = (message, type = 'success') => {
-    setToast({ message, type })
-  }
 
   const filtered = useMemo(() => equipment.filter(item => (
     (item.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -152,7 +140,7 @@ export default function Equipment() {
             : 'Unable to save equipment.'
         showToast(friendlyMessage, 'error')
       } else {
-        showToast(err.message || 'Unable to save equipment.', 'error')
+        showError(err, 'saveEquipment')
       }
     } finally {
       setSavingEquipment(false)
@@ -167,7 +155,7 @@ export default function Equipment() {
       setDeleteItem(null)
       showToast('Equipment deleted successfully.')
     } catch (err) {
-      showToast(err.message || 'Unable to delete equipment.', 'error')
+      showError(err, 'deleteEquipment')
       setDeleteItem(null)
     } finally {
       setDeletingEquipment(false)
@@ -247,16 +235,7 @@ export default function Equipment() {
           </table>
         </div>
 
-        {loadError && <div className="inline-error">{loadError}</div>}
-
       </main>
-
-      {toast.message && (
-        <div className={`toast ${toast.type === 'error' ? 'toast-error' : 'toast-success'}`} role={toast.type === 'error' ? 'alert' : 'status'} aria-live={toast.type === 'error' ? 'assertive' : 'polite'}>
-          <span className="toast-dot" />
-          <span>{toast.message}</span>
-        </div>
-      )}
 
       {showModal && (
         <div className="modal-overlay">

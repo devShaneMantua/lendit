@@ -3,20 +3,20 @@ import Sidebar from '../../components/Sidebar.jsx'
 import ConfirmModal from '../../components/ConfirmModal.jsx'
 import LoadingButton from '../../components/LoadingButton.jsx'
 import { listAuditLogs, clearAuditLogs, listAdmins } from '../../api/backendClient.js'
+import { useToast } from '../../contexts/ToastContext.jsx'
 
 export default function AuditLogs() {
   const [logs, setLogs] = React.useState([])
   const [admins, setAdmins] = React.useState([])
   const [loading, setLoading] = React.useState(true)
-  const [loadError, setLoadError] = React.useState('')
   const [confirmOptions, setConfirmOptions] = React.useState({ open: false })
+  const { showToast, showError } = useToast()
   const [page, setPage] = React.useState(1)
   const [clearingLogs, setClearingLogs] = React.useState(false)
   const pageSize = 20
 
   const load = async () => {
     setLoading(true)
-    setLoadError('')
     try {
       const [a, l] = await Promise.all([listAdmins(), listAuditLogs()])
       setAdmins(a || [])
@@ -24,7 +24,7 @@ export default function AuditLogs() {
     } catch (e) {
       setAdmins([])
       setLogs([])
-      setLoadError(e?.message || 'Unable to load audit logs right now.')
+      showError(e, 'loadAuditLogs')
     } finally {
       setLoading(false)
     }
@@ -44,8 +44,9 @@ export default function AuditLogs() {
           setClearingLogs(true)
           await clearAuditLogs()
           await load()
+          showToast('Audit logs cleared.')
         } catch (e) {
-          console.error(e)
+          showError(e, 'clearAuditLogs')
         } finally {
           setClearingLogs(false)
           setConfirmOptions({ open: false })
@@ -166,7 +167,6 @@ export default function AuditLogs() {
               </div>
             )}
 
-            {loadError && <div className="inline-error">{loadError}</div>}
           </div>
         </div>
       </main>

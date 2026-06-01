@@ -5,6 +5,8 @@ import { recoverSystemAdmin } from '../api/backendClient.js'
 import { useAuth } from '../contexts/AuthContext.jsx'
 import { getRoleRoute } from '../utils/roleRoutes.js'
 import LoadingButton from '../components/LoadingButton.jsx'
+import { useToast } from '../contexts/ToastContext.jsx'
+import { getFriendlyErrorMessage, isNetworkError } from '../utils/errors.js'
 
 const PENDING_RECOVERY_CODE_PREFIX = 'lendit.pending.recovery-code.v1:'
 
@@ -31,7 +33,7 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [error, setError] = useState('')
-  const [toast, setToast] = useState({ message: '', type: 'success' })
+  const { showToast, showError } = useToast()
   const [loggingIn, setLoggingIn] = useState(false)
   const [recovering, setRecovering] = useState(false)
   // simplify forgot password flow: show inline contact info instead of modal
@@ -65,20 +67,17 @@ export default function Login() {
       }
 
       navigate(getRoleRoute(account?.roleKey))
-    } catch {
-      setError('Invalid username or password.')
+    } catch (err) {
+      if (isNetworkError(err)) {
+        showError(err, 'login')
+        setError('')
+      } else {
+        setError('Invalid username or password.')
+      }
     } finally {
       setLoggingIn(false)
     }
   }
-
-  useEffect(() => {
-    if (!toast.message) return undefined
-    const t = setTimeout(() => setToast({ message: '', type: 'success' }), 3000)
-    return () => clearTimeout(t)
-  }, [toast.message])
-
-  const showToast = (message, type = 'success') => setToast({ message, type })
 
   // Forgot Password: recovery for System Admins via backend
   const [showRecovery, setShowRecovery] = useState(false)
@@ -117,7 +116,12 @@ export default function Login() {
         showToast(res?.message || 'Password recovered. Use the temporary password to sign in.')
       }
     } catch (err) {
-      setRecStatus(err.message || 'Recovery failed')
+      if (isNetworkError(err)) {
+        showError(err, 'recoverAccount')
+        setRecStatus('')
+      } else {
+        setRecStatus(getFriendlyErrorMessage(err, 'recoverAccount'))
+      }
     } finally {
       setRecovering(false)
     }
@@ -180,13 +184,6 @@ export default function Login() {
             Sign In
           </LoadingButton>
         </form>
-
-        {toast.message && (
-          <div className={`toast ${toast.type === 'error' ? 'toast-error' : 'toast-success'}`} role={toast.type === 'error' ? 'alert' : 'status'} aria-live={toast.type === 'error' ? 'assertive' : 'polite'}>
-            <span className="toast-dot" />
-            <span>{toast.message}</span>
-          </div>
-        )}
 
         {showForgot && (
           <div className="modal-overlay">

@@ -10,6 +10,8 @@ import {
   rejectRequest,
 } from '../api/backendClient.js'
 import { useAuth } from '../contexts/AuthContext.jsx'
+import { useToast } from '../contexts/ToastContext.jsx'
+import { getFriendlyErrorMessage } from '../utils/errors.js'
 import {
   formatDateLong,
   formatDateShort,
@@ -106,19 +108,9 @@ export default function RequestBoard({
   const [currentUser, setCurrentUser] = useState(null)
   const [confirmAction, setConfirmAction] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
-  const [toast, setToast] = useState({ message: '', type: 'success' })
 
   const { user: authUser } = useAuth()
-
-  useEffect(() => {
-    if (!toast.message) return undefined
-    const timer = setTimeout(() => setToast({ message: '', type: 'success' }), 4000)
-    return () => clearTimeout(timer)
-  }, [toast.message])
-
-  const showToast = (message, type = 'success') => {
-    setToast({ message, type })
-  }
+  const { showToast, showError } = useToast()
 
   useEffect(() => {
     setSortIndex(0)
@@ -140,7 +132,7 @@ export default function RequestBoard({
       })
       .catch(err => {
         if (!mounted) return
-        setError(err?.message || 'Unable to load requests right now.')
+        showError(err, 'loadRequests')
       })
       .finally(() => {
         if (!mounted) return
@@ -225,11 +217,16 @@ export default function RequestBoard({
 
   const refresh = async (keepSelection = true) => {
     setLoadingRequests(true)
-    const data = await listRequests()
-    setRequests(data)
-    setLoadingRequests(false)
-    if (!keepSelection) {
-      setSelected(null)
+    try {
+      const data = await listRequests()
+      setRequests(data)
+      if (!keepSelection) {
+        setSelected(null)
+      }
+    } catch (err) {
+      showError(err, 'loadRequests')
+    } finally {
+      setLoadingRequests(false)
     }
   }
 
@@ -243,8 +240,13 @@ export default function RequestBoard({
   }
 
   const personnelError = error === 'Assigned personnel is required for this request.' ? error : ''
-  const pageError = error && !personnelError ? error : ''
   const personnelRef = useRef(null)
+
+  const actionErrorContext = {
+    approve: 'approveRequest',
+    reject: 'rejectRequest',
+    complete: 'completeRequest',
+  }
 
   const handleAction = async (action) => {
     if (!selected) return
@@ -277,18 +279,14 @@ export default function RequestBoard({
       }
     } catch (err) {
       if (action === 'approve' && err.status === 409) {
-        showToast(
-          err.message
-            ? `${err.message} The request has been rejected.`
-            : 'Equipment is no longer available for this schedule. The request has been rejected.',
-          'error',
-        )
+        const detail = getFriendlyErrorMessage(err, 'approveRequest')
+        showToast(`${detail} The request has been rejected.`, 'error')
         setError('')
         setConfirmAction(null)
         setSelected(null)
         await refresh(false)
       } else {
-        setError(err.message || 'Something went wrong.')
+        showError(err, actionErrorContext[action] || 'default')
         if (err.status === 409) {
           await refresh(false)
         }
@@ -474,7 +472,6 @@ export default function RequestBoard({
           </div>
         )}
 
-        {pageError && <div className="inline-error">{pageError}</div>}
       </main>
 
       {selected && (
@@ -694,16 +691,6 @@ export default function RequestBoard({
         onCancel={() => setConfirmAction(null)}
       />
 
-      {toast.message && (
-        <div
-          className={`toast ${toast.type === 'error' ? 'toast-error' : 'toast-success'}`}
-          role={toast.type === 'error' ? 'alert' : 'status'}
-          aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
-        >
-          <span className="toast-dot" />
-          <span>{toast.message}</span>
-        </div>
-      )}
     </div>
   )
 }

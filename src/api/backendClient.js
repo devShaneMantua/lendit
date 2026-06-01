@@ -1,4 +1,6 @@
 // const DEFAULT_API_BASE_URL = 'http://localhost:8000/api/v1'
+import { isNetworkError, sanitizeUserMessage } from '../utils/errors.js'
+
 const DEFAULT_API_BASE_URL = '/api/v1'
 const AUTH_TOKEN_KEY = 'lendit.backend.auth.token.v1'
 let refreshSessionPromise = null
@@ -82,7 +84,10 @@ async function readResponseBody(response) {
 
 function extractErrorMessage(payload, fallback = 'Request failed.') {
   if (!payload) return fallback
-  if (typeof payload === 'string') return payload || fallback
+  if (typeof payload === 'string') {
+    const clean = sanitizeUserMessage(payload)
+    return clean || fallback
+  }
   if (Array.isArray(payload)) return payload.map(item => extractErrorMessage(item, '')).filter(Boolean).join(', ') || fallback
   if (typeof payload.detail === 'string') return payload.detail || fallback
   if (typeof payload.message === 'string') return payload.message || fallback
@@ -134,10 +139,36 @@ export async function apiRequest(path, { method = 'GET', body, headers = {}, aut
     requestInit.body = JSON.stringify(body)
   }
 
-  const response = await fetch(buildUrl(path), requestInit)
+  let response
+  try {
+    response = await fetch(buildUrl(path), requestInit)
+  } catch (cause) {
+    const err = new Error(cause?.message || 'Failed to fetch')
+    err.isNetworkError = true
+    err.cause = cause
+    throw err
+  }
+
   const payload = await readResponseBody(response)
 
   if (!response.ok) {
+    const serverUnavailable = response.status === 502
+      || response.status === 503
+      || response.status === 504
+    const fallback = serverUnavailable
+      ? "Can't reach the server. Check your connection and try again."
+      : `Request failed with status ${response.status}.`
+
+    if (
+      (response.status === 502 || response.status === 503 || response.status === 504)
+      && typeof payload === 'string'
+      && !sanitizeUserMessage(payload)
+    ) {
+      const err = new Error(fallback)
+      err.status = response.status
+      err.isNetworkError = true
+      throw err
+    }
     if (response.status === 401 && auth && retryOnAuthFailure && path !== '/admins/refresh') {
       try {
         await ensureFreshSession()
@@ -146,7 +177,7 @@ export async function apiRequest(path, { method = 'GET', body, headers = {}, aut
         // fall through to the normal error handling below
       }
     }
-    const message = extractErrorMessage(payload, `Request failed with status ${response.status}.`)
+    const message = extractErrorMessage(payload, fallback)
     const err = new Error(message)
     try {
       // Attach raw payload for callers that want to map field errors

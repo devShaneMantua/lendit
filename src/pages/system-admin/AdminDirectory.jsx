@@ -7,6 +7,7 @@ import { KeyRound, PencilLine, Plus, Search, Trash2, X, Eye, EyeOff, Copy } from
 import { deleteAdmin, listAdmins, resetAdminPassword, createAdmin, updateAdmin } from '../../api/backendClient.js'
 import { generateRecoveryCode } from '../../api/backendClient.js'
 import { useAuth } from '../../contexts/AuthContext.jsx'
+import { useToast } from '../../contexts/ToastContext.jsx'
 
 const PENDING_RECOVERY_CODE_PREFIX = 'lendit.pending.recovery-code.v1:'
 
@@ -39,7 +40,6 @@ export default function AdminDirectory() {
   
   const [deleteAdminRecord, setDeleteAdminRecord] = useState(null)
   const [form, setForm] = useState({ username: '', type: 'equipment' })
-  const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({ username: '' })
   const [showTempModal, setShowTempModal] = useState(false)
   const [tempForDisplay, setTempForDisplay] = useState('')
@@ -50,8 +50,8 @@ export default function AdminDirectory() {
   const [showRecoveryVisible, setShowRecoveryVisible] = useState(false)
   const [recoveryCode, setRecoveryCode] = useState('')
   const [recoveryCopyStatus, setRecoveryCopyStatus] = useState('')
-  const [toast, setToast] = useState({ message: '', type: 'success' })
   const [confirmOptions, setConfirmOptions] = useState({ open: false })
+  const { showToast, showError } = useToast()
   const [generatingRecovery, setGeneratingRecovery] = useState(false)
   const [deletingAdmin, setDeletingAdmin] = useState(false)
   const [loadingAdmins, setLoadingAdmins] = useState(true)
@@ -133,10 +133,9 @@ export default function AdminDirectory() {
     setLoadingAdmins(true)
     try {
       setAdmins(await listAdmins())
-      setError('')
     } catch (err) {
       setAdmins([])
-      setError(err?.message || 'Unable to load admins right now.')
+      showError(err, 'loadAdmins')
     } finally {
       setLoadingAdmins(false)
     }
@@ -160,7 +159,6 @@ export default function AdminDirectory() {
     resetTransientAdminModals()
     setForm({ username: '', type: 'equipment' })
     setEditAdmin(null)
-    setError('')
     setFieldErrors({ username: '' })
     setShowAddPasswordVisible(false)
     setShowAdd(true)
@@ -170,7 +168,6 @@ export default function AdminDirectory() {
     resetTransientAdminModals()
     setForm({ username: admin.username, type: admin.type })
     setEditAdmin(admin)
-    setError('')
     setShowAdd(true)
   }
 
@@ -178,18 +175,13 @@ export default function AdminDirectory() {
     resetTransientAdminModals()
     setResetAdmin(admin)
     setShowResetPasswordVisible(true)
-    setError('')
   }
 
   const handleSave = async () => {
     const errs = { username: '' }
     if (!form.username.trim()) errs.username = 'Username is required.'
     setFieldErrors(errs)
-    if (errs.username) {
-      // keep error state empty; show per-field messages instead
-      setError('')
-      return
-    }
+    if (errs.username) return
 
     const proceedSave = async () => {
       try {
@@ -205,7 +197,7 @@ export default function AdminDirectory() {
           openTempPasswordModal(form.username, result?.temp_password)
         }
       } catch (err) {
-        showToast(err.message || 'Unable to save admin.', 'error')
+        showError(err, 'saveAdmin')
       } finally {
         closeConfirmModal()
       }
@@ -232,7 +224,7 @@ export default function AdminDirectory() {
       setDeleteAdminRecord(null)
       showToast('Admin removed successfully.')
     } catch (err) {
-      showToast(err.message || 'Unable to remove admin.', 'error')
+      showError(err, 'deleteAdmin')
       setDeleteAdminRecord(null)
     } finally {
       setDeletingAdmin(false)
@@ -249,7 +241,7 @@ export default function AdminDirectory() {
         openTempPasswordModal(resetAdmin.username, result?.temp_password)
         showToast('Password reset successfully. Copy the temporary password and provide it to the user.')
       } catch (err) {
-        showToast(err.message || 'Unable to reset password.', 'error')
+        showError(err, 'resetPassword')
       } finally {
         closeConfirmModal()
       }
@@ -275,7 +267,7 @@ export default function AdminDirectory() {
       setRecoveryCode(res?.recovery_code || '')
       setShowRecoveryVisible(true)
     } catch (err) {
-      showToast(err.message || 'Unable to generate recovery code.', 'error')
+      showError(err, 'recoveryCode')
     } finally {
       setGeneratingRecovery(false)
     }
@@ -305,14 +297,6 @@ export default function AdminDirectory() {
       showToast('Unable to copy.', 'error')
     }
   }
-
-  useEffect(() => {
-    if (!toast.message) return undefined
-    const t = setTimeout(() => setToast({ message: '', type: 'success' }), 3000)
-    return () => clearTimeout(t)
-  }, [toast.message])
-
-  const showToast = (message, type = 'success') => setToast({ message, type })
 
   return (
     <div className="app-layout">
@@ -378,7 +362,6 @@ export default function AdminDirectory() {
           </table>
         </div>
 
-        {error && <div className="inline-error">{error}</div>}
       </main>
 
       {showAdd && (
@@ -391,7 +374,7 @@ export default function AdminDirectory() {
             <div className="modal-body">
               <div className="form-group">
                 <label>Username</label>
-                <input className="form-control" value={form.username} onChange={event => { setForm({ ...form, username: event.target.value }); setFieldErrors(prev => ({ ...prev, username: '' })); setError('') }} />
+                <input className="form-control" value={form.username} onChange={event => { setForm({ ...form, username: event.target.value }); setFieldErrors(prev => ({ ...prev, username: '' })) }} />
                 {fieldErrors.username && <div className="field-error">{fieldErrors.username}</div>}
               </div>
 
@@ -417,13 +400,13 @@ export default function AdminDirectory() {
           <div className="modal modal-medium">
             <div className="modal-header">
               <div className="modal-header-left">Reset Password</div>
-              <button className="icon-btn" onClick={() => { setResetAdmin(null); setError(''); resetTransientAdminModals() }}><X /></button>
+              <button className="icon-btn" onClick={() => { setResetAdmin(null); resetTransientAdminModals() }}><X /></button>
             </div>
             <div className="modal-body">
               <p>Reset password for <strong>{resetAdmin?.username || 'this admin'}</strong>? A temporary password will be generated by the backend.</p>
             </div>
             <div className="modal-footer">
-              <button className="btn btn-outline" onClick={() => { setResetAdmin(null); setError(''); resetTransientAdminModals() }}>Cancel</button>
+              <button className="btn btn-outline" onClick={() => { setResetAdmin(null); resetTransientAdminModals() }}>Cancel</button>
               <button className="btn btn-primary" onClick={handleResetPassword}>Reset Password</button>
             </div>
           </div>
@@ -482,13 +465,6 @@ export default function AdminDirectory() {
               <button className="btn btn-primary" onClick={resetRecoveryModalState}>Close</button>
             </div>
           </div>
-        </div>
-      )}
-
-      {toast.message && (
-        <div className={`toast ${toast.type === 'error' ? 'toast-error' : 'toast-success'}`} role={toast.type === 'error' ? 'alert' : 'status'} aria-live={toast.type === 'error' ? 'assertive' : 'polite'}>
-          <span className="toast-dot" />
-          <span>{toast.message}</span>
         </div>
       )}
 

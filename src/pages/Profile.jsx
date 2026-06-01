@@ -12,14 +12,15 @@ import normalizeValidationErrors, {
   PASSWORD_REQUIREMENTS_SUMMARY,
 } from '../utils/validation.js'
 import { getRoleRoute } from '../utils/roleRoutes.js'
+import { useToast } from '../contexts/ToastContext.jsx'
+import { getFriendlyErrorMessage } from '../utils/errors.js'
 
 export default function Profile() {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [confirmSave, setConfirmSave] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+  const { showToast, showError } = useToast()
   const [form, setForm] = useState({
     username: '',
   })
@@ -62,8 +63,6 @@ export default function Profile() {
   const handleSave = async event => {
     event.preventDefault()
 
-    setError('')
-    setMessage('')
     setConfirmSave(true)
   }
 
@@ -71,18 +70,16 @@ export default function Profile() {
   const handleConfirmSave = async () => {
     try {
       setSaving(true)
-      setError('')
-      setMessage('')
       const updated = await updateProfile({ username: form.username })
       setUser(updated)
       await refresh()
       setForm({
         username: updated.username || '',
       })
-      setMessage('Profile updated successfully.')
+      showToast('Profile updated successfully.')
       setConfirmSave(false)
     } catch (err) {
-      setError(err.message || 'Unable to update profile.')
+      showError(err, 'updateProfile')
     } finally {
       setSaving(false)
     }
@@ -117,7 +114,7 @@ export default function Profile() {
           : fieldMessage || 'Please check the password requirements and try again.'
         setForceError(friendlyMessage)
       } else {
-        setForceError(err.message || 'Unable to change password.')
+        setForceError(getFriendlyErrorMessage(err, 'changePassword'))
       }
     } finally {
       setForceSaving(false)
@@ -154,9 +151,6 @@ export default function Profile() {
               <label>Username</label>
               <input className="form-control" value={form.username} onChange={event => setForm(prev => ({ ...prev, username: event.target.value }))} />
             </div>
-
-            {message && <div className="success-message">{message}</div>}
-            {error && <div className="inline-error">{error}</div>}
 
             <div className="form-actions-right">
               <LoadingButton className="btn btn-primary" type="submit" loading={saving} loadingLabel="Saving...">

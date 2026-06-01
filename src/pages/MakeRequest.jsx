@@ -9,6 +9,7 @@ import {
   verifyOtp,
 } from '../api/backendClient.js'
 import { equipmentTypeLabel } from '../utils/requestUtils.js'
+import { useToast } from '../contexts/ToastContext.jsx'
 
 const idNumberPattern = /^\d{4}-\d{5}$/
 const courseSectionPattern = /^[A-Z]{2,}[A-Z0-9]*-\d[A-Z]+$/
@@ -32,33 +33,26 @@ export default function MakeRequest() {
   const [errors, setErrors] = useState({})
   
   const [showClearConfirm, setShowClearConfirm] = useState(false)
-  const [toast, setToast] = useState({ message: '', type: 'success' })
+  const { showToast, showError } = useToast()
 
   useEffect(() => {
     let mounted = true
 
-    listEquipment().then(list => {
-      if (!mounted) return
-      setEquipment(Array.isArray(list) ? list : [])
-    }).catch(() => {
-      if (!mounted) return
-      setEquipment([])
-    })
+    listEquipment()
+      .then(list => {
+        if (!mounted) return
+        setEquipment(Array.isArray(list) ? list : [])
+      })
+      .catch(err => {
+        if (!mounted) return
+        setEquipment([])
+        showError(err, 'loadEquipment')
+      })
 
     return () => {
       mounted = false
     }
   }, [])
-
-  useEffect(() => {
-    if (!toast.message) return undefined
-    const timer = setTimeout(() => setToast({ message: '', type: 'success' }), 3000)
-    return () => clearTimeout(timer)
-  }, [toast.message])
-
-  const showToast = (message, type = 'success') => {
-    setToast({ message, type })
-  }
 
   const formatIdNumberInput = (raw) => {
     if (!raw) return ''
@@ -168,7 +162,7 @@ export default function MakeRequest() {
       await sendOtp(form.email)
       setShowOtp(true)
     } catch (err) {
-      showToast(err.message || 'Unable to send verification code.', 'error')
+      showError(err, 'sendOtp')
     } finally {
       setSendingOtp(false)
     }
@@ -202,7 +196,7 @@ export default function MakeRequest() {
       setSubmitted(true)
     } catch (error) {
       setOtp('')
-      showToast(error.message || 'Invalid OTP. Please try again.', 'error')
+      showError(error, 'submitRequest')
     } finally {
       setSubmittingRequest(false)
     }
@@ -482,13 +476,6 @@ export default function MakeRequest() {
           </div>
         </div>
       </div>
-
-      {toast.message && (
-        <div className={`toast ${toast.type === 'error' ? 'toast-error' : 'toast-success'}`} role={toast.type === 'error' ? 'alert' : 'status'} aria-live={toast.type === 'error' ? 'assertive' : 'polite'}>
-          <span className="toast-dot" />
-          <span>{toast.message}</span>
-        </div>
-      )}
 
       {showOtp && (
         <div className="modal-overlay">
