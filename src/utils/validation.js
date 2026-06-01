@@ -1,3 +1,46 @@
+export const PASSWORD_MIN_LENGTH = 8
+
+const PASSWORD_RULES = [
+  {
+    id: 'length',
+    test: password => String(password || '').length >= PASSWORD_MIN_LENGTH,
+    label: 'at least 8 characters',
+  },
+  {
+    id: 'letter',
+    test: password => /[A-Za-z]/.test(password || ''),
+    label: 'at least one letter',
+  },
+  {
+    id: 'number',
+    test: password => /\d/.test(password || ''),
+    label: 'at least one number',
+  },
+  {
+    id: 'symbol',
+    test: password => /[^A-Za-z0-9]/.test(password || ''),
+    label: 'at least one symbol',
+  },
+]
+
+export const PASSWORD_REQUIREMENTS_SUMMARY =
+  'At least 8 characters, including one letter, one number, and one symbol.'
+
+export function getPasswordValidationErrors(password = '') {
+  return PASSWORD_RULES
+    .filter(rule => !rule.test(password))
+    .map(rule => rule.label)
+}
+
+export function isValidPassword(password) {
+  return getPasswordValidationErrors(password).length === 0
+}
+
+export function formatPasswordValidationMessage(errors = []) {
+  if (!errors.length) return ''
+  return `Password must include ${errors.join(', ')}.`
+}
+
 export function normalizeValidationErrors(payload, fallback = 'Request failed.') {
   const result = { _general: null, fields: {} }
   const fieldAliases = {

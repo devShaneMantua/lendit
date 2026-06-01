@@ -5,7 +5,12 @@ import Sidebar from '../components/Sidebar.jsx'
 import LoadingButton from '../components/LoadingButton.jsx'
 import { useAuth } from '../contexts/AuthContext.jsx'
 import { updateProfile, changeCurrentPassword } from '../api/backendClient.js'
-import normalizeValidationErrors from '../utils/validation.js'
+import normalizeValidationErrors, {
+  formatPasswordValidationMessage,
+  getPasswordValidationErrors,
+  isValidPassword,
+  PASSWORD_REQUIREMENTS_SUMMARY,
+} from '../utils/validation.js'
 import { getRoleRoute } from '../utils/roleRoutes.js'
 
 export default function Profile() {
@@ -86,6 +91,9 @@ export default function Profile() {
   const handleForceChange = async () => {
     setForceError('')
     if (!newPassword.trim()) return setForceError('Password is required.')
+    if (!isValidPassword(newPassword)) {
+      return setForceError(formatPasswordValidationMessage(getPasswordValidationErrors(newPassword)))
+    }
     if (newPassword !== confirmNewPassword) return setForceError('Passwords do not match.')
 
     try {
@@ -194,6 +202,7 @@ export default function Profile() {
               </div>
               <div className="modal-body">
                 <p>You must change your temporary password before continuing.</p>
+                <p className="schedule-hint">{PASSWORD_REQUIREMENTS_SUMMARY}</p>
                 <div className="form-group">
                   <label>New Password</label>
                   <div className="password-field">

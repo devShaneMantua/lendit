@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { ArrowUpDown, CalendarDays, ChevronDown, CircleCheck, CircleX, Search, X } from 'lucide-react'
 import Sidebar from './Sidebar.jsx'
+import ConfirmModal from './ConfirmModal.jsx'
 import LoadingButton from './LoadingButton.jsx'
 import {
   approveRequest,
@@ -104,7 +105,6 @@ export default function RequestBoard({
   const [userRole, setUserRole] = useState(sidebarRole)
   const [currentUser, setCurrentUser] = useState(null)
   const [confirmAction, setConfirmAction] = useState(null)
-  const [confirmComplete, setConfirmComplete] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
 
   const { user: authUser } = useAuth()
@@ -228,7 +228,6 @@ export default function RequestBoard({
     setPersonnel(request.assignedPersonnel || '')
     setRemarks(nextMode === 'return' ? request.completionRemarks || '' : '')
     setConfirmAction(null)
-    setConfirmComplete(false)
     setError('')
   }
 
@@ -587,76 +586,38 @@ export default function RequestBoard({
               </div>
 
               <div className="modal-footer-right">
-                {mode === 'pending' && userRole !== 'equipment-admin' && (
+                {mode === 'pending' && userRole !== 'equipment-admin' && !confirmAction && (
                   <>
-                    {!confirmAction && (
-                      <>
-                        <button className="btn btn-danger" onClick={() => setConfirmAction('reject')} disabled={busy}>
-                          <CircleX /> Reject
-                        </button>
-                        <button
-                          className="btn btn-success"
-                          onClick={() => {
-                            // If personnel required, ensure admin entered personnel
-                            if (selected?.requiresPersonnel && !(personnel && personnel.trim())) {
-                              setError('Assigned personnel is required for this request.')
-                              try {
-                                personnelRef.current && personnelRef.current.focus()
-                              } catch (e) {}
-                              return
-                            }
-                            setConfirmAction('approve')
-                          }}
-                          disabled={busy}
-                        >
-                          <CircleCheck /> Approve
-                        </button>
-                      </>
-                    )}
-
-                    {confirmAction === 'approve' && (
-                      <>
-                        <button className="btn btn-outline" onClick={() => setConfirmAction(null)} disabled={busy}>Cancel</button>
-                        <button className="btn btn-success" onClick={async () => { await handleAction('approve'); setConfirmAction(null) }} disabled={busy}><CircleCheck /> Confirm Approve</button>
-                      </>
-                    )}
-
-                    {confirmAction === 'reject' && (
-                      <>
-                        <button className="btn btn-outline" onClick={() => setConfirmAction(null)} disabled={busy}>Cancel</button>
-                        <button className="btn btn-danger" onClick={async () => { await handleAction('reject'); setConfirmAction(null) }} disabled={busy}><CircleX /> Confirm Reject</button>
-                      </>
-                    )}
+                    <button className="btn btn-danger" onClick={() => setConfirmAction('reject')} disabled={busy}>
+                      <CircleX /> Reject
+                    </button>
+                    <button
+                      className="btn btn-success"
+                      onClick={() => {
+                        if (selected?.requiresPersonnel && !(personnel && personnel.trim())) {
+                          setError('Assigned personnel is required for this request.')
+                          try {
+                            personnelRef.current?.focus()
+                          } catch (e) {}
+                          return
+                        }
+                        setConfirmAction('approve')
+                      }}
+                      disabled={busy}
+                    >
+                      <CircleCheck /> Approve
+                    </button>
                   </>
                 )}
 
                 {mode === 'return' && modalMode === 'return' && (
                   <>
-                    {!confirmComplete ? (
-                      <>
-                        <button className="btn btn-outline" onClick={() => setSelected(null)}>
-                          Close
-                        </button>
-                        <button className="btn btn-success" onClick={() => setConfirmComplete(true)} disabled={busy}>
-                          Mark Returned
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button className="btn btn-outline" onClick={() => setConfirmComplete(false)} disabled={busy}>
-                          Cancel
-                        </button>
-                        <LoadingButton
-                          className="btn btn-success"
-                          loading={busy}
-                          loadingLabel="Returning..."
-                          onClick={async () => { await handleAction('complete'); setConfirmComplete(false) }}
-                          disabled={busy}
-                        >
-                          Confirm Return
-                        </LoadingButton>
-                      </>
-                    )}
+                    <button className="btn btn-outline" onClick={() => setSelected(null)}>
+                      Close
+                    </button>
+                    <button className="btn btn-success" onClick={() => setConfirmAction('complete')} disabled={busy}>
+                      Mark Returned
+                    </button>
                   </>
                 )}
 
@@ -670,6 +631,43 @@ export default function RequestBoard({
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(selected && confirmAction === 'approve')}
+        title="Approve Request"
+        message={selected ? `Approve ${selected.requestId} and assign the requested equipment for this schedule?` : ''}
+        confirmLabel="Approve"
+        onConfirm={async () => {
+          await handleAction('approve')
+          setConfirmAction(null)
+        }}
+        onCancel={() => setConfirmAction(null)}
+      />
+
+      <ConfirmModal
+        open={Boolean(selected && confirmAction === 'reject')}
+        title="Reject Request"
+        message={selected ? `Are you sure you want to reject ${selected.requestId}? This cannot be undone.` : ''}
+        confirmLabel="Reject"
+        danger
+        onConfirm={async () => {
+          await handleAction('reject')
+          setConfirmAction(null)
+        }}
+        onCancel={() => setConfirmAction(null)}
+      />
+
+      <ConfirmModal
+        open={Boolean(selected && confirmAction === 'complete')}
+        title="Confirm Return"
+        message={selected ? `Mark equipment for ${selected.requestId} as returned?` : ''}
+        confirmLabel="Confirm Return"
+        onConfirm={async () => {
+          await handleAction('complete')
+          setConfirmAction(null)
+        }}
+        onCancel={() => setConfirmAction(null)}
+      />
     </div>
   )
 }
