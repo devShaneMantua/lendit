@@ -33,6 +33,14 @@ body {
   line-height: 1.5;
 }
 
+.auth-loading {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  color: var(--text-gray);
+  font-size: 15px;
+}
+
 .app-layout {
   display: flex;
   min-height: 100vh;
