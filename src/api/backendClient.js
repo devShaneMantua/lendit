@@ -223,7 +223,6 @@ export function normalizeEquipmentRecord(record = {}) {
     totalQuantity: Number(record.total_quantity ?? record.totalQuantity ?? 0),
     isDeleted: Boolean(record.is_deleted ?? record.isDeleted),
     createdAt: normalizeUtcTimestamp(record.created_at || record.createdAt || null),
-    availableQuantity: Number(record.available_quantity ?? record.availableQuantity ?? 0),
   }
 }
 
@@ -312,17 +311,6 @@ export async function completeRequest(requestId, completionRemarks) {
     body: { completion_remarks: completionRemarks },
   })
   return payload ? normalizeRequestRecord(payload) : null
-}
-
-export async function getEquipmentAvailability(startAt, endAt, tzOffsetMinutes) {
-  if (!startAt || !endAt) return []
-
-  const params = { start_at: startAt, end_at: endAt }
-  if (tzOffsetMinutes !== undefined && tzOffsetMinutes !== null) params.tz_offset_minutes = String(tzOffsetMinutes)
-
-  const query = new URLSearchParams(params)
-  const records = await apiRequest(`/equipment/availability?${query.toString()}`, { auth: false })
-  return Array.isArray(records) ? records.map(record => normalizeEquipmentRecord(record)) : []
 }
 
 export async function sendOtp(email) {

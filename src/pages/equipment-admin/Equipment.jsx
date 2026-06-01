@@ -174,7 +174,6 @@ export default function Equipment() {
     }
   }
 
-  const getAvailableQuantity = item => Number(item.availableQuantity || 0)
   const getTotalQuantity = item => Number(item.totalQuantity || 0)
 
   return (
@@ -207,14 +206,13 @@ export default function Equipment() {
                 <th>Name</th>
                 <th>Type</th>
                 <th>Total</th>
-                <th>Available</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loadingEquipment ? (
                 <tr>
-                  <td colSpan={7} className="table-loading-cell">
+                  <td colSpan={6} className="table-loading-cell">
                     <span className="table-loading-content">
                       <span className="table-loading-spinner" aria-hidden="true" />
                       <span>Loading equipment...</span>
@@ -223,7 +221,7 @@ export default function Equipment() {
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', color: '#9a8979', padding: 32 }}>
+                  <td colSpan={6} style={{ textAlign: 'center', color: '#9a8979', padding: 32 }}>
                     No equipment found
                   </td>
                 </tr>
@@ -236,11 +234,6 @@ export default function Equipment() {
                   <td style={{ maxWidth: 420 }}>{item.name}</td>
                   <td>{equipmentTypeLabel(item.type)}</td>
                   <td>{getTotalQuantity(item)}</td>
-                  <td>
-                    <span className={`equipment-availability ${getAvailableQuantity(item) > 0 ? 'status-approved' : 'status-rejected'}`}>
-                      {getAvailableQuantity(item)}
-                    </span>
-                  </td>
                   <td>
                     <div className="actions-cell">
                       <button className="icon-btn" onClick={() => setViewItem(item)} title="View"><Eye /></button>
@@ -324,7 +317,6 @@ export default function Equipment() {
                 <div className="detail-field"><label>Item ID</label><p>{viewItem.itemId}</p></div>
                 <div className="detail-field"><label>Type</label><p>{equipmentTypeLabel(viewItem.type)}</p></div>
                 <div className="detail-field"><label>Total Quantity</label><p>{viewItem.totalQuantity}</p></div>
-                <div className="detail-field"><label>Available Left</label><p>{viewItem.availableQuantity}</p></div>
               </div>
             </div>
             <div className="modal-footer">

@@ -1665,16 +1665,14 @@ textarea.form-control { resize: vertical; min-height: 80px; }
 .equipment-panel-header,
 .equipment-panel-item {
   display: grid;
-  grid-template-columns: 72px 90px 1fr 72px 96px;
+  grid-template-columns: 72px 90px 1fr 96px;
   gap: 14px;
   align-items: center;
   padding: 14px 18px;
 }
 
 .equipment-panel-header span:nth-child(4),
-.equipment-panel-item span:nth-child(4),
-.equipment-panel-header span:nth-child(5),
-.equipment-panel-item span:nth-child(5) {
+.equipment-panel-item > div:last-child {
   text-align: center;
 }
 
@@ -2412,8 +2410,7 @@ img {
     grid-template-columns: 56px minmax(0, 1fr) auto;
     grid-template-areas:
       'img name qty'
-      'img meta qty'
-      'img avail qty';
+      'img meta qty';
     gap: 6px 10px;
     padding: 10px;
     align-items: center;
@@ -2435,12 +2432,6 @@ img {
     grid-area: name;
     font-size: 13px;
     line-height: 1.25;
-  }
-
-  .equipment-panel-item > span:nth-child(4) {
-    grid-area: avail;
-    text-align: left;
-    font-size: 12px;
   }
 
   .equipment-panel-item > div:last-child {

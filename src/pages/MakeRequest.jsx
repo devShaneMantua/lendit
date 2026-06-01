@@ -4,12 +4,11 @@ import { ChevronDown, Search, SquareCheck, X } from 'lucide-react'
 import LoadingButton from '../components/LoadingButton.jsx'
 import {
   createRequest,
-  getEquipmentAvailability,
   listEquipment,
   sendOtp,
   verifyOtp,
 } from '../api/backendClient.js'
-import { equipmentTypeLabel, formatDateShort } from '../utils/requestUtils.js'
+import { equipmentTypeLabel } from '../utils/requestUtils.js'
 
 const idNumberPattern = /^\d{4}-\d{5}$/
 const courseSectionPattern = /^[A-Z]{2,}[A-Z0-9]*-\d[A-Z]+$/
@@ -20,7 +19,6 @@ const createInitialForm = () => ({
 
 export default function MakeRequest() {
   const [equipment, setEquipment] = useState([])
-  const [availability, setAvailability] = useState({})
   const [selected, setSelected] = useState(new Set())
   const [equipmentSearch, setEquipmentSearch] = useState('')
   const [equipmentType, setEquipmentType] = useState('all')
@@ -53,39 +51,6 @@ export default function MakeRequest() {
   }, [])
 
   useEffect(() => {
-    let mounted = true
-
-    if (!form.date || !form.startTime || !form.endTime) {
-      setAvailability({})
-      return undefined
-    }
-
-    // Build local-datetime strings (no Z). Backend will receive these as local
-    // datetimes along with the client's timezone offset and convert to UTC.
-    const startAt = `${form.date}T${form.startTime}:00.000`
-    const endAt = `${form.date}T${form.endTime}:00.000`
-    const tzOffset = new Date().getTimezoneOffset()
-
-    getEquipmentAvailability(startAt, endAt, tzOffset)
-      .then(list => {
-        if (!mounted) return
-        const nextAvailability = {}
-        for (const item of Array.isArray(list) ? list : []) {
-          nextAvailability[item.id] = Number(item.availableQuantity || 0)
-        }
-        setAvailability(nextAvailability)
-      })
-      .catch(() => {
-        if (!mounted) return
-        setAvailability({})
-      })
-
-    return () => {
-      mounted = false
-    }
-  }, [form.date, form.startTime, form.endTime])
-
-  useEffect(() => {
     if (!toast.message) return undefined
     const timer = setTimeout(() => setToast({ message: '', type: 'success' }), 3000)
     return () => clearTimeout(timer)
@@ -106,13 +71,6 @@ export default function MakeRequest() {
     return `${digits.slice(0, 4)}-${digits.slice(4)}`
   }
 
-  const displayEquipment = useMemo(() => equipment.map(item => ({
-    ...item,
-    availableQuantity: Object.prototype.hasOwnProperty.call(availability, item.id)
-      ? availability[item.id]
-      : Number(item.availableQuantity || 0),
-  })), [equipment, availability])
-
   const equipmentTypeOptions = useMemo(() => {
     const types = new Map()
 
@@ -132,16 +90,11 @@ export default function MakeRequest() {
     ]
   }, [equipment])
 
-  const selectedItems = useMemo(() => displayEquipment.filter(item => selected.has(item.id)), [displayEquipment, selected])
+  const selectedItems = useMemo(() => equipment.filter(item => selected.has(item.id)), [equipment, selected])
 
-  const sortedEquipment = useMemo(() => {
-    return [...displayEquipment].sort((a, b) => {
-      // Available items first, then by name
-      const availDiff = (b.availableQuantity || 0) - (a.availableQuantity || 0)
-      if (availDiff !== 0) return availDiff
-      return a.name.localeCompare(b.name)
-    })
-  }, [displayEquipment])
+  const sortedEquipment = useMemo(() => (
+    [...equipment].sort((a, b) => a.name.localeCompare(b.name))
+  ), [equipment])
 
   const filteredEquipment = useMemo(() => {
     const query = equipmentSearch.trim().toLowerCase()
@@ -338,36 +291,32 @@ export default function MakeRequest() {
             <span>Pic</span>
             <span>ID</span>
             <span>Name</span>
-            <span>Avail</span>
             <span>Qty</span>
           </div>
           <div className="equipment-scroll">
             {filteredEquipment.length > 0 ? filteredEquipment.map(item => {
               const isSelected = selected.has(item.id)
-              const isDisabled = item.availableQuantity <= 0
+              const maxQuantity = Math.max(Number(item.totalQuantity || 1), 1)
               return (
                 <div
                   key={item.id}
-                  className={`equipment-panel-item ${isDisabled ? 'disabled' : ''}`}
-                  onClick={() => { if (!isDisabled) toggleItem(item.id) }}
+                  className="equipment-panel-item"
+                  onClick={() => toggleItem(item.id)}
                   role="button"
                 >
                   <div className="equipment-img">{item.imageUrl ? <img src={item.imageUrl} alt={item.name} style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 6 }} /> : <span>📷</span>}</div>
                   <span className="equipment-meta">{item.itemId}</span>
                   <span className="equipment-name">{item.name} <small>({equipmentTypeLabel(item.type)})</small></span>
-                  <span className={item.availableQuantity > 0 ? 'status-approved' : 'status-rejected'}>{item.availableQuantity}</span>
                   <div>
-                    {isDisabled ? (
-                      <div className="toggle-box small" style={{ opacity: 0.5 }}>—</div>
-                    ) : isSelected ? (
+                    {isSelected ? (
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                         <input
                           type="number"
                           min={1}
-                          max={item.availableQuantity}
+                          max={maxQuantity}
                           value={quantities[item.id] || 1}
                           onClick={e => e.stopPropagation()}
-                          onChange={e => setQuantities(q => ({ ...q, [item.id]: Math.max(1, Math.min(item.availableQuantity, Number(e.target.value) || 1)) }))}
+                          onChange={e => setQuantities(q => ({ ...q, [item.id]: Math.max(1, Math.min(maxQuantity, Number(e.target.value) || 1)) }))}
                           className="form-control"
                           style={{ width: 72 }}
                         />
