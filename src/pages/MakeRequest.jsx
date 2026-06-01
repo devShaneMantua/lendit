@@ -27,6 +27,7 @@ export default function MakeRequest() {
   const [quantities, setQuantities] = useState({})
   const [showOtp, setShowOtp] = useState(false)
   const [otp, setOtp] = useState('')
+  const [otpInputKey, setOtpInputKey] = useState(0)
   const [sendingOtp, setSendingOtp] = useState(false)
   const [submittingRequest, setSubmittingRequest] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -150,6 +151,21 @@ export default function MakeRequest() {
     return errs
   }
 
+  const resetOtpInput = () => {
+    setOtp('')
+    setOtpInputKey(key => key + 1)
+  }
+
+  const openOtpModal = () => {
+    resetOtpInput()
+    setShowOtp(true)
+  }
+
+  const closeOtpModal = () => {
+    setShowOtp(false)
+    resetOtpInput()
+  }
+
   const handleSubmit = async () => {
     const errs = validate()
     if (Object.keys(errs).length > 0) {
@@ -160,7 +176,7 @@ export default function MakeRequest() {
     setSendingOtp(true)
     try {
       await sendOtp(form.email)
-      setShowOtp(true)
+      openOtpModal()
     } catch (err) {
       showError(err, 'sendOtp')
     } finally {
@@ -192,10 +208,10 @@ export default function MakeRequest() {
         equipment_items: selectedItems.map(item => ({ equipment_id: item.id, quantity: quantities[item.id] || 1 })),
       }, tzOffset)
 
-      setShowOtp(false)
+      closeOtpModal()
       setSubmitted(true)
     } catch (error) {
-      setOtp('')
+      resetOtpInput()
       showError(error, 'submitRequest')
     } finally {
       setSubmittingRequest(false)
@@ -485,7 +501,7 @@ export default function MakeRequest() {
                 <div className="otp-modal-kicker">Email Verification</div>
                 <h3>Verify EVSU Email</h3>
               </div>
-              <button className="close-btn otp-close" onClick={() => setShowOtp(false)} aria-label="Close verification modal">
+              <button className="close-btn otp-close" onClick={closeOtpModal} aria-label="Close verification modal">
                 <X />
               </button>
             </div>
@@ -493,18 +509,19 @@ export default function MakeRequest() {
               <p className="otp-helper">Enter the 6-digit code sent to your EVSU email to continue.</p>
               <div className="otp-input-wrap">
                 <input
+                  key={otpInputKey}
                   className="form-control otp-input"
                   placeholder="000000"
                   value={otp}
                   onChange={event => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
                   maxLength={6}
                   inputMode="numeric"
-                  autoComplete="one-time-code"
+                  autoComplete="off"
                 />
               </div>
             </div>
             <div className="otp-modal-footer">
-              <button className="btn btn-outline otp-secondary" onClick={() => setShowOtp(false)} disabled={submittingRequest}>Cancel</button>
+              <button className="btn btn-outline otp-secondary" onClick={closeOtpModal} disabled={submittingRequest}>Cancel</button>
               <LoadingButton
                 className="btn btn-primary otp-primary"
                 onClick={handleVerify}
