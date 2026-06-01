@@ -537,7 +537,7 @@ export default function RequestBoard({
                     </>
                   )}
 
-                  {mode === 'pending' && (
+                  {mode === 'pending' && userRole !== 'equipment-admin' && (
                     <>
                       <hr className="detail-divider" />
                       <div className="detail-field">
@@ -587,7 +587,7 @@ export default function RequestBoard({
               </div>
 
               <div className="modal-footer-right">
-                {mode === 'pending' && (
+                {mode === 'pending' && userRole !== 'equipment-admin' && (
                   <>
                     {!confirmAction && (
                       <>
