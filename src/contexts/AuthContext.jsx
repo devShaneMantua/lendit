@@ -24,6 +24,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [claims, setClaims] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [pendingRecoveryCode, setPendingRecoveryCode] = useState(null)
   const [routeSignal, setRouteSignal] = useState(0)
   const sessionValidationInFlightRef = useRef(false)
   const lastSessionValidationAtRef = useRef(0)
@@ -216,6 +217,9 @@ export function AuthProvider({ children }) {
   const login = async (username, password) => {
     const res = await apiLogin(username, password)
     setUser(res.admin)
+    if (res.recoveryCode && res.admin?.username) {
+      setPendingRecoveryCode({ username: String(res.admin.username || '').toLowerCase(), recoveryCode: res.recoveryCode })
+    }
     const token = getAuthToken()
     setClaims(token ? parseJwt(token) : null)
     setLoading(false)
@@ -226,10 +230,13 @@ export function AuthProvider({ children }) {
     try { await apiLogout() } catch (e) {}
     setUser(null)
     setClaims(null)
+    setPendingRecoveryCode(null)
     setLoading(false)
   }
 
-  const value = { user, loading, login, logout, refresh }
+  const clearPendingRecoveryCode = () => setPendingRecoveryCode(null)
+
+  const value = { user, loading, login, logout, refresh, pendingRecoveryCode, clearPendingRecoveryCode, setPendingRecoveryCode }
   value.claims = claims
   value.roleKey = resolveRoleKey(user, claims)
 

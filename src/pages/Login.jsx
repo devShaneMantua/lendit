@@ -6,6 +6,24 @@ import { useAuth } from '../contexts/AuthContext.jsx'
 import { getRoleRoute } from '../utils/roleRoutes.js'
 import LoadingButton from '../components/LoadingButton.jsx'
 
+const PENDING_RECOVERY_CODE_PREFIX = 'lendit.pending.recovery-code.v1:'
+
+function getPendingRecoveryCode(username) {
+  if (typeof window === 'undefined') return ''
+  const key = `${PENDING_RECOVERY_CODE_PREFIX}${String(username || '').trim().toLowerCase()}`
+  return window.sessionStorage.getItem(key) || ''
+}
+
+function setPendingRecoveryCode(username, recoveryCode) {
+  if (typeof window === 'undefined') return
+  const key = `${PENDING_RECOVERY_CODE_PREFIX}${String(username || '').trim().toLowerCase()}`
+  if (!recoveryCode) {
+    window.sessionStorage.removeItem(key)
+    return
+  }
+  window.sessionStorage.setItem(key, recoveryCode)
+}
+
 export default function Login() {
   const navigate = useNavigate()
   const auth = useAuth()
@@ -28,13 +46,21 @@ export default function Login() {
     try {
       const res = await auth.login(username, password)
       const account = res.admin
+      const normalizedUsername = username.trim().toLowerCase()
+      const pendingRecoveryCode = getPendingRecoveryCode(normalizedUsername)
+      const recoveryCode = res.recoveryCode || pendingRecoveryCode
+
       if (res.recoveryCode) {
-        showToast(`Recovery code: ${res.recoveryCode}`)
+        setPendingRecoveryCode(normalizedUsername, res.recoveryCode)
       }
 
       if (res.requiresPasswordReset) {
-        navigate('/profile', { state: { requirePasswordReset: true } })
+        navigate('/profile', { state: { requirePasswordReset: true, recoveryCode } })
         return
+      }
+
+      if (pendingRecoveryCode) {
+        setPendingRecoveryCode(normalizedUsername, '')
       }
 
       navigate(getRoleRoute(account?.roleKey))
@@ -62,6 +88,7 @@ export default function Login() {
   useEffect(() => {
     if (auth.loading) return
     if (!auth.user) return
+    if (auth.user.requiresPasswordReset) return
 
     navigate(getRoleRoute(auth.roleKey), { replace: true })
   }, [auth.loading, auth.roleKey, auth.user, navigate])
@@ -80,8 +107,12 @@ export default function Login() {
         await auth.logout()
       }
       if (res?.recovery_code) {
-        showToast(`Password recovered. New recovery code: ${res.recovery_code}`)
-      } else {
+        auth?.setPendingRecoveryCode?.({
+          username: recUsername.trim().toLowerCase(),
+          recoveryCode: res.recovery_code,
+        })
+      }
+      if (!res?.recovery_code) {
         showToast(res?.message || 'Password recovered. Use the temporary password to sign in.')
       }
     } catch (err) {
