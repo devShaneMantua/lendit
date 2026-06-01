@@ -106,8 +106,19 @@ export default function RequestBoard({
   const [currentUser, setCurrentUser] = useState(null)
   const [confirmAction, setConfirmAction] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
+  const [toast, setToast] = useState({ message: '', type: 'success' })
 
   const { user: authUser } = useAuth()
+
+  useEffect(() => {
+    if (!toast.message) return undefined
+    const timer = setTimeout(() => setToast({ message: '', type: 'success' }), 4000)
+    return () => clearTimeout(timer)
+  }, [toast.message])
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type })
+  }
 
   useEffect(() => {
     setSortIndex(0)
@@ -260,8 +271,28 @@ export default function RequestBoard({
       await refresh(false)
       setPersonnel('')
       setRemarks('')
+      if (action === 'approve' || action === 'reject') {
+        setConfirmAction(null)
+        setSelected(null)
+      }
     } catch (err) {
-      setError(err.message || 'Something went wrong.')
+      if (action === 'approve' && err.status === 409) {
+        showToast(
+          err.message
+            ? `${err.message} The request has been rejected.`
+            : 'Equipment is no longer available for this schedule. The request has been rejected.',
+          'error',
+        )
+        setError('')
+        setConfirmAction(null)
+        setSelected(null)
+        await refresh(false)
+      } else {
+        setError(err.message || 'Something went wrong.')
+        if (err.status === 409) {
+          await refresh(false)
+        }
+      }
     } finally {
       setBusy(false)
     }
@@ -637,10 +668,7 @@ export default function RequestBoard({
         title="Approve Request"
         message={selected ? `Approve ${selected.requestId} and assign the requested equipment for this schedule?` : ''}
         confirmLabel="Approve"
-        onConfirm={async () => {
-          await handleAction('approve')
-          setConfirmAction(null)
-        }}
+        onConfirm={() => handleAction('approve')}
         onCancel={() => setConfirmAction(null)}
       />
 
@@ -650,10 +678,7 @@ export default function RequestBoard({
         message={selected ? `Are you sure you want to reject ${selected.requestId}? This cannot be undone.` : ''}
         confirmLabel="Reject"
         danger
-        onConfirm={async () => {
-          await handleAction('reject')
-          setConfirmAction(null)
-        }}
+        onConfirm={() => handleAction('reject')}
         onCancel={() => setConfirmAction(null)}
       />
 
@@ -668,6 +693,17 @@ export default function RequestBoard({
         }}
         onCancel={() => setConfirmAction(null)}
       />
+
+      {toast.message && (
+        <div
+          className={`toast ${toast.type === 'error' ? 'toast-error' : 'toast-success'}`}
+          role={toast.type === 'error' ? 'alert' : 'status'}
+          aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
+        >
+          <span className="toast-dot" />
+          <span>{toast.message}</span>
+        </div>
+      )}
     </div>
   )
 }
